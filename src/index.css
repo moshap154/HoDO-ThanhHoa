@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-serif: "Playfair Display", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --paper-bg: #FBF9F5;
+    --paper-surface: #F3EFE6;
+    --ink-primary: #1C1917;
+    --ink-muted: #57534E;
+    --lacquer-accent: #991B1B;
+    --bronze-accent: #854D0E;
+  }
+
+  .dark {
+    --paper-bg: #141210;
+    --paper-surface: #1E1B18;
+    --ink-primary: #F5F5F4;
+    --ink-muted: #C4BEBA;
+    --lacquer-accent: #EF4444;
+    --bronze-accent: #F59E0B;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+
+  html.font-scale-sm {
+    font-size: 14px;
+  }
+
+  html.font-scale-md {
+    font-size: 16px;
+  }
+
+  html.font-scale-lg {
+    font-size: 18px;
+  }
+
+  html.elder-mode {
+    font-size: 18px;
+  }
+
+  html.elder-mode.font-scale-lg {
+    font-size: 20px;
+  }
+
+  html.high-contrast {
+    --ink-muted: #292524;
+  }
+
+  .dark.high-contrast {
+    --ink-muted: #F5F5F4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  html.reduced-motion *,
+  html.reduced-motion *::before,
+  html.reduced-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  body.printing-profile #app-workspace-shell,
+  body.printing-profile .profile-drawer-interactive {
+    display: none !important;
+  }
+  body.printing-profile .profile-dialog-backdrop,
+  body.printing-profile .profile-dialog-panel {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  body.printing-profile .profile-print-container {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

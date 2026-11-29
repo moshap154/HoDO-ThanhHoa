@@ -1,0 +1,6 @@
+{
+  "name": "Gia Phả Dòng Họ Đỗ Tự Huy",
+  "description": "Nền tảng gia phả số dòng họ Đỗ Tự Huy: tra cứu phả đồ 7 đời, lưu giữ tư liệu, lịch giỗ âm dương, đề xuất chỉnh sửa có kiểm duyệt và tưởng niệm đa thế hệ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

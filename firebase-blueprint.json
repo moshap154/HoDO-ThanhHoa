@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "ClanSummary": {
+      "title": "ClanSummary",
+      "description": "Thông tin tổng quan công khai của dòng họ trên Dashboard Public.",
+      "type": "object",
+      "properties": {
+        "clanId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "familyName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "originNote": { "type": "string", "maxLength": 1000 },
+        "totalUnits": { "type": "number" },
+        "totalPersons": { "type": "number" },
+        "totalBranches": { "type": "number" },
+        "maxGeneration": { "type": "number" },
+        "seededFromFile": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["clanId", "familyName", "totalUnits", "totalPersons", "totalBranches", "maxGeneration", "updatedAt"]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "Tài liệu phân quyền RBAC trên máy chủ, chống tự nâng quyền từ client.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["member", "editor", "branch_admin", "clan_admin", "super_admin"] },
+        "branchScope": { "type": "string", "maxLength": 64 },
+        "linkedUnitUid": { "type": "string", "maxLength": 128 },
+        "revoked": { "type": "boolean" },
+        "sessionNonce": { "type": "number" },
+        "assignedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "role", "revoked", "sessionNonce", "createdAt", "updatedAt"]
+    },
+    "MemberPublic": {
+      "title": "MemberPublic",
+      "description": "Dữ liệu P0 và P1 không nhạy cảm của cụm gia đình (không chứa PII/GPS chính xác).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paperId": { "type": "string", "maxLength": 64 },
+        "parentUid": { "type": "string", "maxLength": 128 },
+        "generation": { "type": "number" },
+        "generationLabel": { "type": "string", "maxLength": 64 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "branchName": { "type": "string", "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "deceased": { "type": "boolean" },
+        "hometown": { "type": "string", "maxLength": 200 },
+        "lunarDeathDate": { "type": "string", "maxLength": 64 },
+        "sourceName": { "type": "string", "maxLength": 200 },
+        "verifiedBy": { "type": "string", "maxLength": 160 },
+        "publicVisible": { "type": "boolean" },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["uid", "generation", "branchId", "displayName", "deceased", "publicVisible", "version", "updatedAt"]
+    },
+    "MemberPrivate": {
+      "title": "MemberPrivate",
+      "description": "Dữ liệu P2 và thông tin định danh cá nhân (PII, tọa độ chính xác, liên hệ).",
+      "type": "object",
+      "properties": {
+        "unitUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "solarBirthDate": { "type": "string", "maxLength": 64 },
+        "lunarBirthDate": { "type": "string", "maxLength": 64 },
+        "residenceArea": { "type": "string", "maxLength": 240 },
+        "occupation": { "type": "string", "maxLength": 160 },
+        "biography": { "type": "string", "maxLength": 4000 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "gravesiteNote": { "type": "string", "maxLength": 400 },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["unitUid", "branchId", "version", "updatedAt"]
+    },
+    "DashboardConfig": {
+      "title": "DashboardConfig",
+      "description": "Cấu hình thứ tự widget và quyền truy cập nhóm dữ liệu P0/P1/P2 theo vai trò do Admin quản lý.",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "maxLength": 64 },
+        "defaultMode": { "type": "string", "enum": ["simple", "pro"] },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["configId", "defaultMode", "updatedAt", "updatedByUid"]
+    },
+    "ProposalDoc": {
+      "title": "ProposalDoc",
+      "description": "Đề xuất chỉnh sửa/bổ sung hồ sơ hoặc vị trí chờ duyệt.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["add_member", "edit_profile", "update_relation", "add_event", "update_location", "add_media"] },
+        "targetUnitUid": { "type": "string", "maxLength": 128 },
+        "targetDisplayName": { "type": "string", "maxLength": 160 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "isUrgent": { "type": "boolean" },
+        "submittedBy": { "type": "string", "maxLength": 160 },
+        "submittedUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submittedRole": { "type": "string", "maxLength": 32 },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "sourceEvidence": { "type": "string", "maxLength": 500 },
+        "baseVersion": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "pending", "approved", "rejected", "needs_info", "editing", "conflict"] },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "reviewedUid": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "reviewNote": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["id", "type", "targetUnitUid", "branchId", "submittedBy", "submittedUid", "submittedAt", "reason", "status"]
+    },
+    "RevisionDoc": {
+      "title": "RevisionDoc",
+      "description": "Lịch sử phiên bản bất biến phục vụ so sánh khác biệt và khôi phục.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entityType": { "type": "string", "enum": ["member_unit", "map_location", "event", "dashboard_config"] },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "version": { "type": "number" },
+        "changedBy": { "type": "string", "maxLength": 160 },
+        "changedUid": { "type": "string", "maxLength": 128 },
+        "changedAt": { "type": "string", "maxLength": 64 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "restoredFromVersion": { "type": "number" }
+      },
+      "required": ["id", "entityType", "entityId", "version", "changedBy", "changedUid", "changedAt"]
+    },
+    "AuditLogDoc": {
+      "title": "AuditLogDoc",
+      "description": "Nhật ký kiểm toán chỉ cho phép thêm mới (append-only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "actor": { "type": "string", "maxLength": 160 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "maxLength": 32 },
+        "action": { "type": "string", "maxLength": 64 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 600 }
+      },
+      "required": ["id", "timestamp", "actor", "actorUid", "actorRole", "action", "targetUid", "summary"]
+    },
+    "EventDoc": {
+      "title": "EventDoc",
+      "description": "Sự kiện giỗ chạp, họp họ và thông tin livestream.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "type": { "type": "string", "enum": ["gio_to", "gio_chi", "hop_ho", "chap_mo", "khac"] },
+        "visibility": { "type": "string", "enum": ["public", "clan_members", "branch_only"] },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "solarDate": { "type": "string", "maxLength": 64 },
+        "lunarDate": { "type": "string", "maxLength": 64 },
+        "locationName": { "type": "string", "maxLength": 240 },
+        "livestreamConfigured": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "type", "visibility", "solarDate", "locationName", "livestreamConfigured"]
+    },
+    "EventCommentDoc": {
+      "title": "EventCommentDoc",
+      "description": "Bình luận trên trang sự kiện có kiểm duyệt.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "moderationStatus": { "type": "string", "enum": ["pending", "approved", "hidden"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "eventId", "authorUid", "authorName", "content", "moderationStatus", "createdAt"]
+    },
+    "MapLocationDoc": {
+      "title": "MapLocationDoc",
+      "description": "Điểm/tuyến địa lý 5 lớp trên Bản đồ số dòng họ.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "layer": { "type": "string", "enum": ["que_quan", "noi_sinh", "thanh_vien", "di_cu", "mo_phan", "tu_duong"] },
+        "kind": { "type": "string", "enum": ["ancestral_origin", "birthplace", "residence", "workplace", "migration_stop", "gravesite", "ancestral_hall", "gathering_point", "heritage_site", "hometown"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "branchScope": { "type": "string", "maxLength": 120 },
+        "generation": { "type": "number" },
+        "provinceName": { "type": "string", "maxLength": 120 },
+        "districtName": { "type": "string", "maxLength": 120 },
+        "wardName": { "type": "string", "maxLength": 120 },
+        "areaLabel": { "type": "string", "maxLength": 240 },
+        "address": { "type": "string", "maxLength": 240 },
+        "historicalPlaceName": { "type": "string", "maxLength": 200 },
+        "currentPlaceName": { "type": "string", "maxLength": 200 },
+        "validFrom": { "type": "string", "maxLength": 64 },
+        "validTo": { "type": "string", "maxLength": 64 },
+        "geometryType": { "type": "string", "enum": ["Point", "LineString"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "fromArea": { "type": "string", "maxLength": 200 },
+        "fromLat": { "type": "number" },
+        "fromLng": { "type": "number" },
+        "migrationPeriod": { "type": "string", "maxLength": 120 },
+        "migrationReason": { "type": "string", "maxLength": 400 },
+        "cemeteryName": { "type": "string", "maxLength": 160 },
+        "plotCode": { "type": "string", "maxLength": 64 },
+        "burialDate": { "type": "string", "maxLength": 64 },
+        "caretakerName": { "type": "string", "maxLength": 160 },
+        "lastMileDirection": { "type": "string", "maxLength": 500 },
+        "sourceEvidence": { "type": "string", "maxLength": 400 },
+        "linkedUnitUid": { "type": "string", "maxLength": 128 },
+        "privacy": { "type": "string", "enum": ["private", "family", "branch_only", "clan_members", "public"] },
+        "precision": { "type": "string", "enum": ["exact", "ward_approx", "province_approx", "name_only"] },
+        "submittedUid": { "type": "string", "maxLength": 128 },
+        "reviewedUid": { "type": "string", "maxLength": 128 },
+        "verificationStatus": { "type": "string", "enum": ["draft", "pending_review", "needs_info", "verified", "rejected", "editing", "conflict", "estimated", "uncollected"] },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "kind", "title", "privacy", "precision", "verificationStatus", "updatedAt"]
+    },
+    "MyMapConfigDoc": {
+      "title": "MyMapConfigDoc",
+      "description": "Cấu hình liên kết bản đồ Google My Maps (bổ trợ) theo toàn họ hoặc từng chi.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 160 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "branchName": { "type": "string", "maxLength": 120 },
+        "mapId": { "type": "string", "maxLength": 80 },
+        "visibility": { "type": "string", "enum": ["private", "family", "branch_only", "clan_members", "public"] },
+        "layersIncluded": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "label", "branchId", "branchName", "mapId", "visibility", "updatedAt", "updatedByUid"]
+    },
+    "TributeDoc": {
+      "title": "TributeDoc",
+      "description": "Lời tưởng niệm và lượt thắp hương trực tuyến.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUnitUid": { "type": "string", "maxLength": 128 },
+        "targetName": { "type": "string", "maxLength": 160 },
+        "senderName": { "type": "string", "maxLength": 160 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "visibility": { "type": "string", "enum": ["public", "clan_members", "private"] },
+        "moderationStatus": { "type": "string", "enum": ["pending", "approved", "hidden"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "targetUnitUid", "targetName", "senderName", "senderUid", "message", "visibility", "moderationStatus", "createdAt"]
+    },
+    "FundTransactionDoc": {
+      "title": "FundTransactionDoc",
+      "description": "Giao dịch công đức, ví thành viên và đối soát quỹ minh bạch.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "contributorName": { "type": "string", "maxLength": 160 },
+        "kind": { "type": "string", "enum": ["topup_bank", "topup_virtual", "offering_purchase", "fund_pledge"] },
+        "amountVnd": { "type": "number" },
+        "virtualPoints": { "type": "number" },
+        "referenceCode": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["awaiting_reconciliation", "confirmed", "rejected"] },
+        "reconciledByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "reconciledAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerUid", "kind", "amountVnd", "virtualPoints", "status", "createdAt"]
+    },
+    "NotificationLogDoc": {
+      "title": "NotificationLogDoc",
+      "description": "Lịch sử gửi thông báo nhắc giỗ và họp họ.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ancestorUid": { "type": "string", "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["zalo", "social", "sms", "email", "web_push"] },
+        "status": { "type": "string", "enum": ["ready_in_app", "blocked_no_api_key", "opted_out", "missing_lunar_date", "dispatched"] },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ancestorUid", "channel", "status", "createdByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/clans/{clanId}": {
+      "schema": { "$ref": "#/entities/ClanSummary" },
+      "description": "Thông tin tổng quan công khai của dòng họ."
+    },
+    "/userRoles/{uid}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "Phân quyền RBAC trên máy chủ và trạng thái thu hồi phiên."
+    },
+    "/clans/{clanId}/membersPublic/{unitUid}": {
+      "schema": { "$ref": "#/entities/MemberPublic" },
+      "description": "Dữ liệu P0/P1 công khai hoặc dành cho thành viên."
+    },
+    "/clans/{clanId}/membersPrivate/{unitUid}": {
+      "schema": { "$ref": "#/entities/MemberPrivate" },
+      "description": "Dữ liệu P2 và PII cách ly khỏi truy cập Public."
+    },
+    "/clans/{clanId}/dashboardConfig/{configId}": {
+      "schema": { "$ref": "#/entities/DashboardConfig" },
+      "description": "Cấu hình widget và phân quyền P0/P1/P2 của Dashboard."
+    },
+    "/clans/{clanId}/proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/ProposalDoc" },
+      "description": "Hàng chờ đề xuất chỉnh sửa/bổ sung chờ duyệt."
+    },
+    "/clans/{clanId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/RevisionDoc" },
+      "description": "Lịch sử phiên bản bất biến để đối chiếu và khôi phục."
+    },
+    "/clans/{clanId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogDoc" },
+      "description": "Nhật ký kiểm toán bất biến."
+    },
+    "/clans/{clanId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/EventDoc" },
+      "description": "Sự kiện giỗ chạp và họp mặt."
+    },
+    "/clans/{clanId}/events/{eventId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/EventCommentDoc" },
+      "description": "Bình luận sự kiện có kiểm duyệt."
+    },
+    "/clans/{clanId}/mapLocations/{locationId}": {
+      "schema": { "$ref": "#/entities/MapLocationDoc" },
+      "description": "Địa điểm 5 lớp bản đồ: quê quán, nơi sinh, cư trú, di cư, mộ phần và từ đường."
+    },
+    "/clans/{clanId}/myMapConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/MyMapConfigDoc" },
+      "description": "Cấu hình URL/ID Google My Maps theo dòng họ và chi."
+    },
+    "/clans/{clanId}/tributes/{tributeId}": {
+      "schema": { "$ref": "#/entities/TributeDoc" },
+      "description": "Lời tri ân và thắp hương trực tuyến."
+    },
+    "/clans/{clanId}/fundTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/FundTransactionDoc" },
+      "description": "Lịch sử đóng góp quỹ và ví công đức."
+    },
+    "/clans/{clanId}/notificationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/NotificationLogDoc" },
+      "description": "Lịch sử phát thông báo."
+    }
+  }
+}

@@ -1,0 +1,631 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Read-only connectivity check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidIsoTimestamp(ts) {
+      return ts is string && ts.size() >= 10 && ts.size() <= 64;
+    }
+
+    function userRolePath(uid) {
+      return /databases/$(database)/documents/userRoles/$(uid);
+    }
+
+    function hasRoleDoc() {
+      return isVerifiedUser() && exists(userRolePath(request.auth.uid));
+    }
+
+    function roleDoc() {
+      return get(userRolePath(request.auth.uid)).data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'moshap154@gmail.com';
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin() || (
+        hasRoleDoc() &&
+        roleDoc().revoked == false &&
+        roleDoc().role == 'super_admin'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        hasRoleDoc() &&
+        roleDoc().revoked == false &&
+        roleDoc().role in ['clan_admin', 'super_admin']
+      );
+    }
+
+    function isActiveMember() {
+      return isBootstrappedAdmin() || (
+        hasRoleDoc() &&
+        roleDoc().revoked == false &&
+        roleDoc().role in ['member', 'editor', 'branch_admin', 'clan_admin', 'super_admin']
+      );
+    }
+
+    function isBranchAdminFor(branchId) {
+      return isAdmin() || (
+        hasRoleDoc() &&
+        roleDoc().revoked == false &&
+        roleDoc().role == 'branch_admin' &&
+        (roleDoc().branchScope == '' || roleDoc().branchScope == 'all' || roleDoc().branchScope == branchId)
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap & Strict Keys)
+    // -------------------------------------------------------------------------
+    function isValidUserRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'revoked', 'sessionNonce', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'branchScope', 'linkedUnitUid', 'revoked', 'sessionNonce', 'assignedByUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 160
+        && data.role in ['member', 'editor', 'branch_admin', 'clan_admin', 'super_admin']
+        && (!('branchScope' in data) || (data.branchScope is string && data.branchScope.size() <= 64))
+        && (!('linkedUnitUid' in data) || (data.linkedUnitUid is string && data.linkedUnitUid.size() <= 128))
+        && (!('assignedByUid' in data) || (data.assignedByUid is string && data.assignedByUid.size() <= 128))
+        && data.revoked is bool
+        && data.sessionNonce is number && data.sessionNonce >= 1
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClanSummary(data) {
+      return data.keys().hasAll(['clanId', 'familyName', 'totalUnits', 'totalPersons', 'totalBranches', 'maxGeneration', 'updatedAt'])
+        && data.keys().hasOnly(['clanId', 'familyName', 'originNote', 'totalUnits', 'totalPersons', 'totalBranches', 'maxGeneration', 'seededFromFile', 'updatedAt', 'updatedByUid'])
+        && isValidId(data.clanId)
+        && data.familyName is string && data.familyName.size() >= 2 && data.familyName.size() <= 160
+        && (!('originNote' in data) || (data.originNote is string && data.originNote.size() <= 1000))
+        && data.totalUnits is number && data.totalUnits >= 0
+        && data.totalPersons is number && data.totalPersons >= 0
+        && data.totalBranches is number && data.totalBranches >= 0
+        && data.maxGeneration is number && data.maxGeneration >= 0
+        && (!('seededFromFile' in data) || data.seededFromFile is bool)
+        && isValidIsoTimestamp(data.updatedAt)
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128));
+    }
+
+    function isValidMemberPublic(data) {
+      return data.keys().hasAll(['uid', 'generation', 'branchId', 'displayName', 'deceased', 'publicVisible', 'version', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'paperId', 'parentUid', 'generation', 'generationLabel', 'branchId', 'branchName', 'displayName', 'deceased', 'hometown', 'lunarDeathDate', 'sourceName', 'verifiedBy', 'publicVisible', 'version', 'updatedAt', 'updatedByUid'])
+        && isValidId(data.uid)
+        && (!('paperId' in data) || (data.paperId is string && data.paperId.size() <= 64))
+        && (!('parentUid' in data) || data.parentUid == null || (data.parentUid is string && data.parentUid.size() <= 128))
+        && data.generation is number
+        && (!('generationLabel' in data) || (data.generationLabel is string && data.generationLabel.size() <= 64))
+        && data.branchId is string && data.branchId.size() <= 64
+        && (!('branchName' in data) || (data.branchName is string && data.branchName.size() <= 120))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 160
+        && data.deceased is bool
+        && (!('hometown' in data) || (data.hometown is string && data.hometown.size() <= 200))
+        && (!('lunarDeathDate' in data) || (data.lunarDeathDate is string && data.lunarDeathDate.size() <= 64))
+        && (!('sourceName' in data) || (data.sourceName is string && data.sourceName.size() <= 200))
+        && (!('verifiedBy' in data) || (data.verifiedBy is string && data.verifiedBy.size() <= 160))
+        && data.publicVisible is bool
+        && data.version is number && data.version >= 1
+        && isValidIsoTimestamp(data.updatedAt)
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128));
+    }
+
+    function isValidMemberPrivate(data) {
+      return data.keys().hasAll(['unitUid', 'branchId', 'ownerUid', 'version', 'updatedAt'])
+        && data.keys().hasOnly(['unitUid', 'branchId', 'ownerUid', 'solarBirthDate', 'lunarBirthDate', 'residenceArea', 'occupation', 'biography', 'phone', 'email', 'gravesiteNote', 'version', 'updatedAt', 'updatedByUid'])
+        && isValidId(data.unitUid)
+        && data.branchId is string && data.branchId.size() <= 64
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && (!('solarBirthDate' in data) || (data.solarBirthDate is string && data.solarBirthDate.size() <= 64))
+        && (!('lunarBirthDate' in data) || (data.lunarBirthDate is string && data.lunarBirthDate.size() <= 64))
+        && (!('residenceArea' in data) || (data.residenceArea is string && data.residenceArea.size() <= 240))
+        && (!('occupation' in data) || (data.occupation is string && data.occupation.size() <= 160))
+        && (!('biography' in data) || (data.biography is string && data.biography.size() <= 4000))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('gravesiteNote' in data) || (data.gravesiteNote is string && data.gravesiteNote.size() <= 400))
+        && data.version is number && data.version >= 1
+        && isValidIsoTimestamp(data.updatedAt)
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128));
+    }
+
+    function isValidDashboardConfig(data) {
+      return data.keys().hasAll(['configId', 'defaultMode', 'widgets', 'p0Roles', 'p1Roles', 'p2Roles', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['configId', 'defaultMode', 'widgets', 'p0Roles', 'p1Roles', 'p2Roles', 'updatedAt', 'updatedByUid'])
+        && data.configId is string && data.configId.size() <= 64
+        && data.defaultMode in ['simple', 'pro']
+        && data.widgets is list && data.widgets.size() <= 20
+        && data.p0Roles is list && data.p0Roles.size() <= 10
+        && data.p1Roles is list && data.p1Roles.size() <= 10
+        && data.p2Roles is list && data.p2Roles.size() <= 10
+        && isValidIsoTimestamp(data.updatedAt)
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128;
+    }
+
+    function isValidProposal(data) {
+      return data.keys().hasAll(['id', 'type', 'targetUnitUid', 'branchId', 'submittedBy', 'submittedUid', 'submittedAt', 'reason', 'status'])
+        && data.keys().hasOnly(['id', 'type', 'targetUnitUid', 'targetDisplayName', 'branchId', 'isUrgent', 'submittedBy', 'submittedUid', 'submittedRole', 'submittedAt', 'reason', 'sourceEvidence', 'baseVersion', 'beforeSnapshot', 'afterSnapshot', 'status', 'reviewedBy', 'reviewedUid', 'reviewedAt', 'reviewNote'])
+        && isValidId(data.id)
+        && data.type in ['add_member', 'edit_profile', 'update_relation', 'add_event', 'update_location', 'add_media']
+        && data.targetUnitUid is string && data.targetUnitUid.size() <= 128
+        && (!('targetDisplayName' in data) || (data.targetDisplayName is string && data.targetDisplayName.size() <= 160))
+        && data.branchId is string && data.branchId.size() <= 64
+        && (!('isUrgent' in data) || data.isUrgent is bool)
+        && data.submittedBy is string && data.submittedBy.size() <= 160
+        && data.submittedUid is string && data.submittedUid.size() >= 1 && data.submittedUid.size() <= 128
+        && (!('submittedRole' in data) || (data.submittedRole is string && data.submittedRole.size() <= 32))
+        && isValidIsoTimestamp(data.submittedAt)
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 1000
+        && (!('sourceEvidence' in data) || (data.sourceEvidence is string && data.sourceEvidence.size() <= 500))
+        && (!('baseVersion' in data) || (data.baseVersion is number && data.baseVersion >= 1))
+        && data.status in ['draft', 'pending', 'approved', 'rejected', 'needs_info', 'editing', 'conflict']
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 160))
+        && (!('reviewedUid' in data) || (data.reviewedUid is string && data.reviewedUid.size() <= 128))
+        && (!('reviewedAt' in data) || isValidIsoTimestamp(data.reviewedAt))
+        && (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 1000));
+    }
+
+    function isValidRevision(data) {
+      return data.keys().hasAll(['id', 'entityType', 'entityId', 'version', 'changedBy', 'changedUid', 'changedAt'])
+        && data.keys().hasOnly(['id', 'entityType', 'entityId', 'branchId', 'version', 'beforeSnapshot', 'afterSnapshot', 'changedBy', 'changedUid', 'changedAt', 'reason', 'restoredFromVersion'])
+        && isValidId(data.id)
+        && data.entityType in ['member_unit', 'map_location', 'event', 'dashboard_config']
+        && data.entityId is string && data.entityId.size() <= 128
+        && (!('branchId' in data) || (data.branchId is string && data.branchId.size() <= 64))
+        && data.version is number && data.version >= 1
+        && data.changedBy is string && data.changedBy.size() <= 160
+        && data.changedUid is string && data.changedUid.size() <= 128
+        && isValidIsoTimestamp(data.changedAt)
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 500))
+        && (!('restoredFromVersion' in data) || (data.restoredFromVersion is number && data.restoredFromVersion >= 1));
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'timestamp', 'actor', 'actorUid', 'actorRole', 'action', 'targetUid', 'summary'])
+        && data.keys().hasOnly(['id', 'timestamp', 'actor', 'actorUid', 'actorRole', 'action', 'targetUid', 'summary', 'beforeValue', 'afterValue'])
+        && isValidId(data.id)
+        && isValidIsoTimestamp(data.timestamp)
+        && data.actor is string && data.actor.size() <= 160
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && data.actorRole is string && data.actorRole.size() <= 32
+        && data.action is string && data.action.size() <= 64
+        && data.targetUid is string && data.targetUid.size() <= 128
+        && data.summary is string && data.summary.size() <= 600
+        && (!('beforeValue' in data) || (data.beforeValue is string && data.beforeValue.size() <= 4000))
+        && (!('afterValue' in data) || (data.afterValue is string && data.afterValue.size() <= 4000));
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['id', 'title', 'type', 'visibility', 'solarDate', 'locationName', 'livestreamConfigured'])
+        && data.keys().hasOnly(['id', 'title', 'type', 'visibility', 'branchId', 'solarDate', 'lunarDate', 'locationName', 'description', 'livestreamConfigured', 'livestreamStatusNote', 'createdByUid', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && data.type in ['gio_to', 'gio_chi', 'hop_ho', 'chap_mo', 'khac']
+        && data.visibility in ['public', 'clan_members', 'branch_only']
+        && (!('branchId' in data) || (data.branchId is string && data.branchId.size() <= 64))
+        && data.solarDate is string && data.solarDate.size() <= 64
+        && (!('lunarDate' in data) || (data.lunarDate is string && data.lunarDate.size() <= 64))
+        && data.locationName is string && data.locationName.size() <= 240
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && data.livestreamConfigured is bool
+        && (!('livestreamStatusNote' in data) || (data.livestreamStatusNote is string && data.livestreamStatusNote.size() <= 400))
+        && (!('createdByUid' in data) || (data.createdByUid is string && data.createdByUid.size() <= 128))
+        && (!('updatedAt' in data) || isValidIsoTimestamp(data.updatedAt));
+    }
+
+    function isValidEventComment(data) {
+      return data.keys().hasAll(['id', 'eventId', 'authorUid', 'authorName', 'content', 'moderationStatus', 'createdAt'])
+        && data.keys().hasOnly(['id', 'eventId', 'authorUid', 'authorName', 'content', 'moderationStatus', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.eventId)
+        && data.authorUid is string && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 160
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 600
+        && data.moderationStatus in ['pending', 'approved', 'hidden']
+        && isValidIsoTimestamp(data.createdAt);
+    }
+
+    function isValidMapLocation(data) {
+      return data.keys().hasAll(['id', 'kind', 'title', 'privacy', 'precision', 'verificationStatus', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'layer', 'kind', 'title', 'branchId', 'branchScope', 'generation',
+          'provinceName', 'districtName', 'wardName', 'areaLabel', 'address',
+          'historicalPlaceName', 'currentPlaceName', 'validFrom', 'validTo', 'geometryType',
+          'lat', 'lng', 'fromArea', 'fromLat', 'fromLng', 'migrationPeriod', 'migrationReason',
+          'cemeteryName', 'plotCode', 'burialDate', 'caretakerName', 'lastMileDirection', 'sourceEvidence',
+          'linkedUnitUid', 'privacy', 'precision', 'submittedUid', 'reviewedUid',
+          'verificationStatus', 'version', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && (!('layer' in data) || data.layer in ['que_quan', 'noi_sinh', 'thanh_vien', 'di_cu', 'mo_phan', 'tu_duong'])
+        && data.kind in ['ancestral_origin', 'birthplace', 'residence', 'workplace', 'migration_stop', 'gravesite', 'ancestral_hall', 'gathering_point', 'heritage_site', 'hometown']
+        && data.title is string && data.title.size() <= 160
+        && (!('branchId' in data) || (data.branchId is string && data.branchId.size() <= 64))
+        && (!('branchScope' in data) || (data.branchScope is string && data.branchScope.size() <= 120))
+        && (!('generation' in data) || data.generation is number)
+        && (!('provinceName' in data) || (data.provinceName is string && data.provinceName.size() <= 120))
+        && (!('districtName' in data) || (data.districtName is string && data.districtName.size() <= 120))
+        && (!('wardName' in data) || (data.wardName is string && data.wardName.size() <= 120))
+        && (!('areaLabel' in data) || (data.areaLabel is string && data.areaLabel.size() <= 240))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && (!('historicalPlaceName' in data) || (data.historicalPlaceName is string && data.historicalPlaceName.size() <= 200))
+        && (!('currentPlaceName' in data) || (data.currentPlaceName is string && data.currentPlaceName.size() <= 200))
+        && (!('validFrom' in data) || (data.validFrom is string && data.validFrom.size() <= 64))
+        && (!('validTo' in data) || (data.validTo is string && data.validTo.size() <= 64))
+        && (!('geometryType' in data) || data.geometryType in ['Point', 'LineString'])
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && (!('fromArea' in data) || (data.fromArea is string && data.fromArea.size() <= 200))
+        && (!('fromLat' in data) || data.fromLat is number)
+        && (!('fromLng' in data) || data.fromLng is number)
+        && (!('migrationPeriod' in data) || (data.migrationPeriod is string && data.migrationPeriod.size() <= 120))
+        && (!('migrationReason' in data) || (data.migrationReason is string && data.migrationReason.size() <= 400))
+        && (!('cemeteryName' in data) || (data.cemeteryName is string && data.cemeteryName.size() <= 160))
+        && (!('plotCode' in data) || (data.plotCode is string && data.plotCode.size() <= 64))
+        && (!('burialDate' in data) || (data.burialDate is string && data.burialDate.size() <= 64))
+        && (!('caretakerName' in data) || (data.caretakerName is string && data.caretakerName.size() <= 160))
+        && (!('lastMileDirection' in data) || (data.lastMileDirection is string && data.lastMileDirection.size() <= 500))
+        && (!('sourceEvidence' in data) || (data.sourceEvidence is string && data.sourceEvidence.size() <= 400))
+        && (!('linkedUnitUid' in data) || (data.linkedUnitUid is string && data.linkedUnitUid.size() <= 128))
+        && data.privacy in ['private', 'family', 'branch_only', 'clan_members', 'public']
+        && data.precision in ['exact', 'ward_approx', 'province_approx', 'name_only']
+        && (!('submittedUid' in data) || (data.submittedUid is string && data.submittedUid.size() <= 128))
+        && (!('reviewedUid' in data) || (data.reviewedUid is string && data.reviewedUid.size() <= 128))
+        && data.verificationStatus in ['draft', 'pending_review', 'needs_info', 'verified', 'rejected', 'editing', 'conflict', 'estimated', 'uncollected']
+        && (!('version' in data) || (data.version is number && data.version >= 1))
+        && isValidIsoTimestamp(data.updatedAt);
+    }
+
+    function isValidMyMapConfig(data) {
+      return data.keys().hasAll(['id', 'label', 'branchId', 'branchName', 'mapId', 'visibility', 'layersIncluded', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['id', 'label', 'branchId', 'branchName', 'mapId', 'visibility', 'layersIncluded', 'description', 'updatedAt', 'updatedByUid'])
+        && isValidId(data.id)
+        && data.label is string && data.label.size() <= 160
+        && data.branchId is string && data.branchId.size() <= 64
+        && data.branchName is string && data.branchName.size() <= 120
+        && data.mapId is string && data.mapId.matches('^$|^[a-zA-Z0-9_\\-]{8,80}$')
+        && data.visibility in ['private', 'family', 'branch_only', 'clan_members', 'public']
+        && data.layersIncluded is list && data.layersIncluded.size() <= 10
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && isValidIsoTimestamp(data.updatedAt)
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128;
+    }
+
+    function isValidTribute(data) {
+      return data.keys().hasAll(['id', 'targetUnitUid', 'targetName', 'senderName', 'senderUid', 'message', 'visibility', 'moderationStatus', 'createdAt'])
+        && data.keys().hasOnly(['id', 'targetUnitUid', 'targetName', 'senderName', 'senderUid', 'branchLabel', 'message', 'visibility', 'moderationStatus', 'createdAt'])
+        && isValidId(data.id)
+        && data.targetUnitUid is string && data.targetUnitUid.size() <= 128
+        && data.targetName is string && data.targetName.size() <= 160
+        && data.senderName is string && data.senderName.size() <= 160
+        && data.senderUid is string && data.senderUid.size() <= 128
+        && (!('branchLabel' in data) || (data.branchLabel is string && data.branchLabel.size() <= 120))
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 800
+        && data.visibility in ['public', 'clan_members', 'private']
+        && data.moderationStatus in ['pending', 'approved', 'hidden']
+        && isValidIsoTimestamp(data.createdAt);
+    }
+
+    function isValidFundTransaction(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'kind', 'amountVnd', 'virtualPoints', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'contributorName', 'kind', 'amountVnd', 'virtualPoints', 'referenceCode', 'status', 'reconciledByUid', 'createdAt', 'reconciledAt'])
+        && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && (!('contributorName' in data) || (data.contributorName is string && data.contributorName.size() <= 160))
+        && data.kind in ['topup_bank', 'topup_virtual', 'offering_purchase', 'fund_pledge']
+        && data.amountVnd is number && data.amountVnd >= 0
+        && data.virtualPoints is number && data.virtualPoints >= 0
+        && (!('referenceCode' in data) || (data.referenceCode is string && data.referenceCode.size() <= 64))
+        && data.status in ['awaiting_reconciliation', 'confirmed', 'rejected']
+        && (!('reconciledByUid' in data) || (data.reconciledByUid is string && data.reconciledByUid.size() <= 128))
+        && isValidIsoTimestamp(data.createdAt)
+        && (!('reconciledAt' in data) || isValidIsoTimestamp(data.reconciledAt));
+    }
+
+    function isValidNotificationLog(data) {
+      return data.keys().hasAll(['id', 'ancestorUid', 'channel', 'status', 'createdByUid', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ancestorUid', 'channel', 'status', 'createdByUid', 'createdAt'])
+        && isValidId(data.id)
+        && data.ancestorUid is string && data.ancestorUid.size() <= 128
+        && data.channel in ['zalo', 'social', 'sms', 'email', 'web_push']
+        && data.status in ['ready_in_app', 'blocked_no_api_key', 'opted_out', 'missing_lunar_date', 'dispatched']
+        && data.createdByUid is string && data.createdByUid.size() <= 128
+        && isValidIsoTimestamp(data.createdAt);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // 1. User Roles (Anti-Self-Escalation & Synchronous Revocation)
+    match /userRoles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserRole(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().role == 'member' && incoming().revoked == false && (!('branchScope' in incoming()) || incoming().branchScope == ''))
+          || isBootstrappedAdmin()
+        );
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidUserRole(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && (incoming().role != 'super_admin' || isSuperAdmin())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'branchScope', 'linkedUnitUid', 'revoked', 'sessionNonce', 'assignedByUid', 'updatedAt'])
+          )
+          || (
+            isOwner(uid)
+            && existing().revoked == false
+            && incoming().role == existing().role
+            && incoming().revoked == existing().revoked
+            && incoming().sessionNonce == existing().sessionNonce
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'linkedUnitUid', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // 2. Public Clan Summary
+    match /clans/{clanId} {
+      allow get: if isValidId(clanId);
+      allow list: if false;
+      allow create, update: if isValidId(clanId) && isAdmin() && isValidClanSummary(incoming());
+      allow delete: if false;
+
+      // 3. Public & Non-Sensitive P0/P1 Member Records
+      match /membersPublic/{unitUid} {
+        allow get: if isValidId(clanId) && isValidId(unitUid) && (existing().publicVisible == true || isActiveMember());
+        allow list: if existing().publicVisible == true || isVerifiedUser();
+        allow create, update: if isValidId(clanId) && isValidId(unitUid)
+          && isValidMemberPublic(incoming())
+          && isBranchAdminFor(incoming().branchId);
+        allow delete: if false;
+      }
+
+      // 4. Private P2 / PII Isolated Collection (Never exposed to Public)
+      match /membersPrivate/{unitUid} {
+        allow get: if isValidId(clanId) && isValidId(unitUid)
+          && (isAdmin() || (isActiveMember() && existing().ownerUid == request.auth.uid) || isBranchAdminFor(existing().branchId));
+        allow list: if isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+        allow create: if isValidId(clanId) && isValidId(unitUid)
+          && isValidMemberPrivate(incoming())
+          && (isAdmin() || isBranchAdminFor(incoming().branchId) || (isActiveMember() && incoming().ownerUid == request.auth.uid));
+        allow update: if isValidId(clanId) && isValidId(unitUid)
+          && isValidMemberPrivate(incoming())
+          && incoming().unitUid == existing().unitUid
+          && (isAdmin() || isBranchAdminFor(existing().branchId) || (isActiveMember() && existing().ownerUid == request.auth.uid && incoming().ownerUid == existing().ownerUid));
+        allow delete: if false;
+      }
+
+      // 5. Admin Dashboard Widget & P0/P1/P2 Visibility Config
+      match /dashboardConfig/{configId} {
+        allow get: if isValidId(clanId) && isValidId(configId);
+        allow list: if false;
+        allow create, update: if isValidId(clanId) && isValidId(configId) && isAdmin() && isValidDashboardConfig(incoming());
+        allow delete: if false;
+      }
+
+      // 6. Community Proposals & Moderation Workflow
+      match /proposals/{proposalId} {
+        allow get: if isValidId(clanId) && isValidId(proposalId)
+          && (isAdmin() || isBranchAdminFor(existing().branchId) || (isActiveMember() && existing().submittedUid == request.auth.uid));
+        allow list: if isAdmin() || (isVerifiedUser() && existing().submittedUid == request.auth.uid);
+        allow create: if isValidId(clanId) && isValidId(proposalId)
+          && isActiveMember()
+          && isValidProposal(incoming())
+          && incoming().submittedUid == request.auth.uid
+          && incoming().status == 'pending';
+        allow update: if isValidId(clanId) && isValidId(proposalId)
+          && isValidProposal(incoming())
+          && incoming().id == existing().id
+          && incoming().submittedUid == existing().submittedUid
+          && incoming().submittedAt == existing().submittedAt
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedUid', 'reviewedAt', 'reviewNote']))
+            || (
+              existing().status in ['pending', 'needs_info']
+              && isBranchAdminFor(existing().branchId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'reviewedUid', 'reviewedAt', 'reviewNote'])
+            )
+          );
+        allow delete: if false;
+      }
+
+      // 7. Immutable Version History (Revisions for Diff & Restore)
+      match /revisions/{revisionId} {
+        allow get: if isValidId(clanId) && isValidId(revisionId) && isActiveMember();
+        allow list: if isAdmin() || (isVerifiedUser() && existing().changedUid == request.auth.uid);
+        allow create: if isValidId(clanId) && isValidId(revisionId)
+          && isValidRevision(incoming())
+          && incoming().changedUid == request.auth.uid
+          && (isAdmin() || isBranchAdminFor(incoming().branchId));
+        allow update, delete: if false;
+      }
+
+      // 8. Immutable Audit Logs (Append-Only)
+      match /auditLogs/{logId} {
+        allow get: if isValidId(clanId) && isValidId(logId) && (isAdmin() || isBranchAdminFor('all'));
+        allow list: if isAdmin() || (isVerifiedUser() && existing().actorUid == request.auth.uid);
+        allow create: if isValidId(clanId) && isValidId(logId)
+          && isValidAuditLog(incoming())
+          && incoming().actorUid == request.auth.uid
+          && isBranchAdminFor('all');
+        allow update, delete: if false;
+      }
+
+      // 9. Events & Moderated Event Comments
+      match /events/{eventId} {
+        allow get: if isValidId(clanId) && isValidId(eventId) && (existing().visibility == 'public' || isActiveMember());
+        allow list: if existing().visibility == 'public' || isVerifiedUser();
+        allow create, update: if isValidId(clanId) && isValidId(eventId)
+          && isValidEvent(incoming())
+          && (isAdmin() || isBranchAdminFor(incoming().branchId));
+        allow delete: if isValidId(clanId) && isValidId(eventId) && isAdmin();
+
+        match /comments/{commentId} {
+          allow get: if isValidId(clanId) && isValidId(eventId) && isValidId(commentId) && (existing().moderationStatus == 'approved' || isActiveMember());
+          allow list: if existing().moderationStatus == 'approved' || isAdmin();
+          allow create: if isValidId(clanId) && isValidId(eventId) && isValidId(commentId)
+            && isActiveMember()
+            && isValidEventComment(incoming())
+            && incoming().eventId == eventId
+            && incoming().authorUid == request.auth.uid
+            && incoming().moderationStatus == 'pending';
+          allow update: if isValidId(clanId) && isValidId(eventId) && isValidId(commentId)
+            && isAdmin()
+            && isValidEventComment(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus']);
+          allow delete: if false;
+        }
+      }
+
+      // 10. Clan Custom Map Locations (5-Layer Geographic Genealogy & Protecting Exact Living GPS)
+      match /mapLocations/{locationId} {
+        allow get: if isValidId(clanId) && isValidId(locationId)
+          && (
+            (existing().privacy == 'public' && existing().verificationStatus == 'verified' && existing().precision != 'exact')
+            || (isActiveMember() && (existing().privacy in ['public', 'clan_members'] || existing().submittedUid == request.auth.uid || isBranchAdminFor(existing().branchId)))
+            || isAdmin()
+          );
+        allow list: if (existing().privacy == 'public' && existing().verificationStatus == 'verified' && existing().precision != 'exact')
+          || (isVerifiedUser() && (existing().privacy in ['public', 'clan_members'] || existing().submittedUid == request.auth.uid))
+          || isAdmin();
+        allow create: if isValidId(clanId) && isValidId(locationId)
+          && isValidMapLocation(incoming())
+          && (
+            isAdmin()
+            || (('branchId' in incoming()) && isBranchAdminFor(incoming().branchId))
+            || (isActiveMember() && incoming().submittedUid == request.auth.uid && incoming().verificationStatus in ['draft', 'pending_review'])
+          );
+        allow update: if isValidId(clanId) && isValidId(locationId)
+          && isValidMapLocation(incoming())
+          && (
+            isAdmin()
+            || (('branchId' in existing()) && isBranchAdminFor(existing().branchId))
+            || (
+              isActiveMember()
+              && existing().submittedUid == request.auth.uid
+              && existing().verificationStatus in ['draft', 'needs_info', 'editing']
+              && incoming().verificationStatus in ['draft', 'pending_review', 'editing']
+            )
+          );
+        allow delete: if false;
+      }
+
+      // 10b. Google My Maps Secondary Embed Configurations
+      match /myMapConfigs/{configId} {
+        allow get: if isValidId(clanId) && isValidId(configId)
+          && (existing().visibility == 'public' || isActiveMember() || isAdmin());
+        allow list: if existing().visibility == 'public' || isVerifiedUser() || isAdmin();
+        allow create, update: if isValidId(clanId) && isValidId(configId)
+          && isValidMyMapConfig(incoming())
+          && incoming().updatedByUid == request.auth.uid
+          && (isAdmin() || isBranchAdminFor(incoming().branchId));
+        allow delete: if isValidId(clanId) && isValidId(configId) && isAdmin();
+      }
+
+      // 11. Online Incense Tributes
+      match /tributes/{tributeId} {
+        allow get: if isValidId(clanId) && isValidId(tributeId)
+          && ((existing().visibility == 'public' && existing().moderationStatus == 'approved') || isActiveMember());
+        allow list: if (existing().visibility == 'public' && existing().moderationStatus == 'approved')
+          || (isVerifiedUser() && existing().visibility == 'clan_members' && existing().moderationStatus == 'approved')
+          || (isVerifiedUser() && existing().senderUid == request.auth.uid)
+          || isAdmin();
+        allow create: if isValidId(clanId) && isValidId(tributeId)
+          && isActiveMember()
+          && isValidTribute(incoming())
+          && incoming().senderUid == request.auth.uid
+          && incoming().moderationStatus == 'pending';
+        allow update: if isValidId(clanId) && isValidId(tributeId)
+          && isAdmin()
+          && isValidTribute(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus']);
+        allow delete: if false;
+      }
+
+      // 12. Fund Transactions & Bank Reconciliation
+      match /fundTransactions/{txId} {
+        allow get: if isValidId(clanId) && isValidId(txId)
+          && (isAdmin() || (isActiveMember() && existing().ownerUid == request.auth.uid));
+        allow list: if isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+        allow create: if isValidId(clanId) && isValidId(txId)
+          && isActiveMember()
+          && isValidFundTransaction(incoming())
+          && incoming().ownerUid == request.auth.uid
+          && (
+            incoming().status == 'awaiting_reconciliation'
+            || (incoming().kind in ['topup_virtual', 'offering_purchase'] && incoming().amountVnd == 0)
+          );
+        allow update: if isValidId(clanId) && isValidId(txId)
+          && isAdmin()
+          && isValidFundTransaction(incoming())
+          && existing().status == 'awaiting_reconciliation'
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().amountVnd == existing().amountVnd
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reconciledByUid', 'reconciledAt']);
+        allow delete: if false;
+      }
+
+      // 13. Notification Dispatch Logs
+      match /notificationLogs/{logId} {
+        allow get: if isValidId(clanId) && isValidId(logId) && isAdmin();
+        allow list: if isAdmin() || (isVerifiedUser() && existing().createdByUid == request.auth.uid);
+        allow create: if isValidId(clanId) && isValidId(logId)
+          && isValidNotificationLog(incoming())
+          && incoming().createdByUid == request.auth.uid
+          && isBranchAdminFor('all');
+        allow update, delete: if false;
+      }
+    }
+  }
+}

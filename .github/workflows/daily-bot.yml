@@ -1,0 +1,29 @@
+name: Đội bot hằng ngày
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Đọc docs/MASTER_PROMPT.md và thực hiện phiên làm việc hôm nay đúng theo đó.
+            Làm trên nhánh daily/$(date +%F). Cập nhật docs/NHATKY.md và docs/BACKLOG.md.
+            Cuối cùng mở Pull Request vào nhánh main. Không push thẳng vào main.
+          claude_args: "--max-turns 30"

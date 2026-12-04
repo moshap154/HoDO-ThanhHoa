@@ -27,6 +27,7 @@ import {
   parseWorkbookBufferToCandidates,
 } from '../utils/genealogyParser';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
+import { getFirebaseServices } from '../utils/firebaseClient';
 import { ClanCustomMap } from './ClanCustomMap';
 
 interface HeritageAndImportProps {
@@ -158,6 +159,15 @@ export const HeritageAndImport: React.FC<HeritageAndImportProps> = ({
       setExtractingRemote(true);
       setImportFeedback(`Đang gửi ${file.name} tới bộ bóc tách tài liệu máy chủ...`);
       try {
+        const { auth } = getFirebaseServices();
+        const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+        if (!idToken) {
+          setStagedCandidates([]);
+          setImportFeedback(
+            'Vui lòng đăng nhập tài khoản Firebase đã xác minh để sử dụng bộ bóc tách tài liệu máy chủ.'
+          );
+          return;
+        }
         const buf = await file.arrayBuffer();
         const bytes = new Uint8Array(buf);
         let binary = '';
@@ -167,7 +177,10 @@ export const HeritageAndImport: React.FC<HeritageAndImportProps> = ({
         const base64Data = btoa(binary);
         const res = await fetch('/api/extract-heritage', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
           body: JSON.stringify({
             fileName: file.name,
             mimeType: file.type || 'application/octet-stream',

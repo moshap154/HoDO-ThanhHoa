@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import type {
   ClanEvent,
@@ -22,9 +22,11 @@ import {
 import {
   detectFieldConflicts,
   evaluateOutboxAgainstServer,
+  LOCAL_STORAGE_KEY,
   loadLocalSyncSnapshot,
   purgeSensitiveLocalCache,
   restoreUnitFromRevision,
+  sanitizeWorkspaceForLocalCache,
   saveLocalSyncSnapshot,
 } from './syncEngine';
 import { canReviewBranch } from './rbacAndState';
@@ -289,4 +291,125 @@ test('Branch admin review boundary restricts cross-branch escalation', () => {
   assert.equal(canReviewBranch('branch_admin', 'chi_1', 'chi_2'), false);
   assert.equal(canReviewBranch('clan_admin', 'chi_1', 'chi_2'), true);
   assert.equal(canReviewBranch('member', 'chi_1', 'chi_1'), false);
+});
+
+test('Guest redaction & sanitizeWorkspaceForLocalCache hide living PII, gravesite exact coords, and drafts', () => {
+  const unitWithGrave: ClanUnit = {
+    ...SAMPLE_LIVING_UNIT,
+    gravesiteNote: 'Nghĩa trang mẫu',
+    graveCaretakerName: 'Người trông coi mẫu',
+    tombstoneImageUrl: 'https://example.test/tombstone.jpg',
+    graveCoords: {
+      lat: 19.8123,
+      lng: 105.7745,
+      precision: 'exact',
+      provinceName: 'Thanh Hóa',
+      cemeteryName: 'Nghĩa trang mẫu',
+      plotCode: 'A1-02',
+    },
+  };
+
+  const guestUnit = filterUnitByRoleAndMatrix(unitWithGrave, 'guest', DEFAULT_P0_P1_P2_MATRIX);
+  assert.equal(guestUnit.graveCoords, undefined);
+  assert.equal(guestUnit.tombstoneImageUrl, undefined);
+  assert.equal(guestUnit.graveCaretakerName, undefined);
+  assert.equal(guestUnit.contactChannels, undefined);
+
+  const memberUnit = filterUnitByRoleAndMatrix(unitWithGrave, 'member', DEFAULT_P0_P1_P2_MATRIX);
+  assert.equal(memberUnit.graveCoords?.precision, 'province_approx');
+  assert.equal(memberUnit.graveCoords?.cemeteryName, undefined);
+  assert.equal(memberUnit.tombstoneImageUrl, undefined);
+
+  const privateLoc: MapLocationItem = {
+    id: 'loc_priv_grave',
+    title: 'Mộ phần riêng',
+    layer: 'mo_phan',
+    branchScope: 'Chi 1',
+    areaLabel: 'Thanh Hóa',
+    lastMileDirection: 'Ẩn',
+    verificationStatus: 'verified',
+    privacy: 'private',
+    precision: 'exact',
+    lat: 19.8123,
+    lng: 105.7745,
+    isSamplePlaceholder: false,
+  };
+  const publicLoc: MapLocationItem = {
+    ...privateLoc,
+    id: 'loc_pub_hall',
+    layer: 'tu_duong',
+    privacy: 'public',
+  };
+
+  const sanitizedGuest = sanitizeWorkspaceForLocalCache(
+    {
+      dataset: {
+        version: '1.1',
+        familyName: 'Dòng họ mẫu',
+        exportedAt: '2026-12-02T00:00:00.000Z',
+        declaredTotalNodes: 1,
+        units: [unitWithGrave],
+        persons: [],
+        branches: [],
+        warnings: [],
+        stats: {
+          totalUnits: 1,
+          totalPersons: 1,
+          livingPersons: 1,
+          deceasedPersons: 0,
+          martyrsCount: 0,
+          unknownEntriesCount: 0,
+          generations: [5],
+          sheets: ['Chi 1'],
+        },
+      },
+      proposals: [
+        {
+          id: 'p1',
+          type: 'edit_profile',
+          targetUnitUid: 'n_test_living',
+          targetDisplayName: 'Đỗ Văn An',
+          branchId: 'chi_1',
+          isUrgent: false,
+          submittedBy: 'Admin',
+          submittedRole: 'clan_admin',
+          submittedAt: '2026-12-02T00:00:00.000Z',
+          reason: 'Sửa liên hệ',
+          sourceEvidence: 'Mẫu',
+          beforeSnapshot: {},
+          afterSnapshot: { phone: '0912345678' },
+          status: 'pending',
+        },
+      ],
+      auditLogs: [
+        {
+          id: 'a1',
+          timestamp: '2026-12-02T00:00:00.000Z',
+          actor: 'Admin',
+          actorRole: 'clan_admin',
+          action: 'APPROVE_PROPOSAL',
+          targetUid: 'n_test_living',
+          summary: 'Mẫu',
+        },
+      ],
+      tributes: [],
+      contributions: [],
+      mapLocations: [privateLoc, publicLoc],
+      locationDrafts: [privateLoc],
+      myMapConfigs: [],
+      offlineQueue: [],
+      revisions: [],
+      dashboardConfig: DEFAULT_DASHBOARD_CONFIG,
+    },
+    { effectiveRole: 'guest' }
+  );
+
+  assert.equal(sanitizedGuest.dataset.units[0].contactChannels, undefined);
+  assert.equal(sanitizedGuest.dataset.units[0].graveCoords, undefined);
+  assert.equal(sanitizedGuest.mapLocations.length, 1);
+  assert.equal(sanitizedGuest.mapLocations[0].id, 'loc_pub_hall');
+  assert.equal(sanitizedGuest.locationDrafts?.length, 0);
+  assert.equal(sanitizedGuest.proposals.length, 0);
+  assert.equal(sanitizedGuest.auditLogs.length, 0);
+  assert.equal(LOCAL_STORAGE_KEY, 'gia_pha_do_tu_huy_v1_state');
 });

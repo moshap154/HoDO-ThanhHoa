@@ -225,6 +225,7 @@ export function filterUnitByRoleAndMatrix(
     allowP2 &&
     unit.fieldPrivacy?.residence !== 'private' &&
     unit.residencePrivacy !== 'private';
+  const canViewGravesiteDetails = effectiveRole !== 'guest' && allowP1;
 
   return {
     ...unit,
@@ -236,11 +237,23 @@ export function filterUnitByRoleAndMatrix(
       allowP1 && unit.fieldPrivacy?.birthDate !== 'private' ? unit.birthCoords : undefined,
     lunarDeathDate: allowP1 ? unit.lunarDeathDate : undefined,
     solarDeathDate: allowP1 ? unit.solarDeathDate : undefined,
-    gravesiteNote: allowP1 ? unit.gravesiteNote : undefined,
-    burialDate: allowP1 ? unit.burialDate : undefined,
-    graveCaretakerName: allowP1 ? unit.graveCaretakerName : undefined,
-    tombstoneImageUrl: allowP1 ? unit.tombstoneImageUrl : undefined,
-    graveCoords: allowP1 ? unit.graveCoords : undefined,
+    gravesiteNote: canViewGravesiteDetails ? unit.gravesiteNote : undefined,
+    burialDate: canViewGravesiteDetails ? unit.burialDate : undefined,
+    graveCaretakerName: allowP2 ? unit.graveCaretakerName : undefined,
+    tombstoneImageUrl: canViewGravesiteDetails && allowP2 ? unit.tombstoneImageUrl : undefined,
+    graveCoords:
+      canViewGravesiteDetails && unit.graveCoords
+        ? allowP2
+          ? unit.graveCoords
+          : unit.graveCoords.provinceName
+          ? {
+              lat: Math.round(unit.graveCoords.lat * 10) / 10,
+              lng: Math.round(unit.graveCoords.lng * 10) / 10,
+              precision: 'province_approx',
+              provinceName: unit.graveCoords.provinceName,
+            }
+          : undefined
+        : undefined,
     sourceName: allowP1 ? unit.sourceName : undefined,
     verifiedBy: allowP1 ? unit.verifiedBy : undefined,
     migrationHistory: allowP1 && unit.migrationHistory

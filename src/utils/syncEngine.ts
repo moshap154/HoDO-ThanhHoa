@@ -2,12 +2,22 @@ import type {
   AuditLogEntry,
   ClanMyMapConfig,
   ClanUnit,
+  DashboardRoleConfig,
+  FundContribution,
+  IncenseTribute,
   MapLocationItem,
   OfflineQueueItem,
+  ParsedClanDataset,
+  Proposal,
   RevisionEntry,
   RoleId,
 } from '../types/genealogy';
+import {
+  DEFAULT_DASHBOARD_CONFIG,
+  filterUnitByRoleAndMatrix,
+} from './p0p1p2AndDashboard';
 
+export const LOCAL_STORAGE_KEY = 'gia_pha_do_tu_huy_v1_state';
 const IDB_NAME = 'gia_pha_do_tu_huy_sync_v2';
 const IDB_VERSION = 1;
 const STORE_SNAPSHOTS = 'snapshots';
@@ -116,6 +126,13 @@ export async function purgeSensitiveLocalCache(uid?: string | null): Promise<voi
     memoryFallback.delete(`snapshot:${uid}`);
   } else {
     memoryFallback.clear();
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
   }
   const db = await openSyncDb();
   if (!db) return;
@@ -438,4 +455,130 @@ export function restoreUnitFromRevision(params: {
   };
 
   return { updatedUnits, newRevision, auditEntry };
+}
+
+export function filterMapLocationsForRole(
+  mapLocations: MapLocationItem[],
+  params: {
+    effectiveRole: RoleId;
+    linkedUnitUid?: string | null;
+    uid?: string | null;
+    branchScope?: string;
+  }
+): MapLocationItem[] {
+  const { effectiveRole, linkedUnitUid, uid, branchScope } = params;
+  if (effectiveRole === 'clan_admin' || effectiveRole === 'super_admin') {
+    return mapLocations;
+  }
+  return mapLocations.filter((loc) => {
+    if (effectiveRole === 'guest') {
+      const isPublicSample = Boolean(loc.isSamplePlaceholder && loc.privacy === 'public');
+      if (loc.verificationStatus !== 'verified' && !isPublicSample) return false;
+      if (
+        loc.privacy === 'private' ||
+        loc.privacy === 'family' ||
+        loc.privacy === 'branch_only'
+      ) {
+        return false;
+      }
+      if (loc.layer === 'thanh_vien' && loc.privacy !== 'public') return false;
+      return loc.privacy === 'public';
+    }
+    if (loc.privacy === 'private') {
+      return Boolean(
+        (linkedUnitUid && loc.linkedUnitUid === linkedUnitUid) ||
+          (uid && loc.submittedUid === uid)
+      );
+    }
+    if (loc.privacy === 'branch_only' && branchScope) {
+      return (
+        !loc.branchId ||
+        loc.branchId === 'all' ||
+        loc.branchId === branchScope ||
+        loc.branchScope.includes(branchScope) ||
+        Boolean(uid && loc.submittedUid === uid)
+      );
+    }
+    return true;
+  });
+}
+
+export interface CacheableWorkspaceShape {
+  dataset: ParsedClanDataset;
+  proposals: Proposal[];
+  auditLogs: AuditLogEntry[];
+  tributes: IncenseTribute[];
+  contributions: FundContribution[];
+  mapLocations: MapLocationItem[];
+  locationDrafts?: MapLocationItem[];
+  myMapConfigs?: ClanMyMapConfig[];
+  offlineQueue: OfflineQueueItem[];
+  revisions: RevisionEntry[];
+  dashboardConfig: DashboardRoleConfig;
+}
+
+/**
+ * Redacts living-member PII, private gravesite coordinates, and unauthenticated
+ * operational queues before writing workspace state to localStorage.
+ */
+export function sanitizeWorkspaceForLocalCache<T extends CacheableWorkspaceShape>(
+  workspace: T,
+  params: {
+    effectiveRole: RoleId;
+    linkedUnitUid?: string | null;
+    uid?: string | null;
+    branchScope?: string;
+  }
+): T {
+  const { effectiveRole, linkedUnitUid, uid, branchScope } = params;
+  const matrix = workspace.dashboardConfig?.accessMatrix || DEFAULT_DASHBOARD_CONFIG.accessMatrix;
+  const isAdmin =
+    effectiveRole === 'super_admin' ||
+    effectiveRole === 'clan_admin' ||
+    effectiveRole === 'branch_admin';
+
+  const safeUnits = workspace.dataset.units.map((u) =>
+    filterUnitByRoleAndMatrix(
+      u,
+      effectiveRole,
+      matrix,
+      Boolean(linkedUnitUid && linkedUnitUid === u.uid)
+    )
+  );
+  const safeMapLocations = filterMapLocationsForRole(workspace.mapLocations, {
+    effectiveRole,
+    linkedUnitUid,
+    uid,
+    branchScope,
+  });
+
+  if (effectiveRole === 'guest') {
+    return {
+      ...workspace,
+      dataset: { ...workspace.dataset, units: safeUnits },
+      mapLocations: safeMapLocations,
+      locationDrafts: [],
+      proposals: [],
+      auditLogs: [],
+      offlineQueue: [],
+      revisions: [],
+      contributions: [],
+      tributes: workspace.tributes.filter(
+        (t) => t.visibility === 'public' && t.moderationStatus === 'approved'
+      ),
+      myMapConfigs: (workspace.myMapConfigs || []).filter((c) => c.visibility === 'public'),
+    };
+  }
+
+  return {
+    ...workspace,
+    dataset: { ...workspace.dataset, units: safeUnits },
+    mapLocations: safeMapLocations,
+    auditLogs: isAdmin ? workspace.auditLogs : [],
+    myMapConfigs: isAdmin
+      ? workspace.myMapConfigs
+      : (workspace.myMapConfigs || []).filter(
+          (c) => c.visibility === 'public' || c.visibility === 'clan_members'
+        ),
+  };
 }

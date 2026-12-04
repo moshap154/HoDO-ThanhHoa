@@ -1,0 +1,127 @@
+### BÁO CÁO NGÀY 2026-12-02 (Phiên 3)
+
+#### 1. Việc đã chọn (và vì sao)
+- P2: Xác minh dữ liệu người sống/mồ mả được lưu ở `localStorage` và các bản cache; chỉ báo cáo loại dữ liệu (không trích xuất dữ liệu thật) và vá rò rỉ cache nếu cần thiết.
+- P2: Kiểm kê hiện trạng game Nhà thờ Tổ (`src/components/AncestralHallArena.tsx`, `src/components/AncestralHall3DView.tsx`, `src/components/OfferingVisual.tsx`, `src/utils/ancestralHallOfferings.ts`, `src/components/MemberWalletSettingsPanel.tsx`) cho 6 hạng mục: câu đối, thắp hương, công đức, cửa hàng, ví, QR công đức.
+
+#### 2. Phát hiện chính từ rà soát
+- **Rà soát `localStorage` và các bản cache**:
+  - Đã xác nhận (Cao): `src/App.tsx:253` và `src/App.tsx:474-481` ghi toàn bộ `PersistedWorkspaceState` thô vào `localStorage['gia_pha_do_tu_huy_v1_state']` (gồm `dataset.units` chưa lọc P2/PII người sống và `graveCoords` mồ mả, `mapLocations`, `locationDrafts`, `proposals`, `offlineQueue`, `revisions`, `auditLogs`, `contributions`), ngay cả khi `effectiveRole === 'guest'`.
+  - Đã xác nhận (Cao): `purgeSensitiveLocalCache` (`src/utils/syncEngine.ts:114-136`) trước đây chỉ xóa IndexedDB `gia_pha_do_tu_huy_sync_v2` và `memoryFallback`, không xóa `localStorage` hay dọn `state` khi đăng xuất (`App.tsx:876-888`) hoặc bị thu hồi quyền (`App.tsx:360-372`).
+  - Đã xác nhận (Cao): `filterUnitByRoleAndMatrix` (`src/utils/p0p1p2AndDashboard.ts:242-243`) cho phép `guest` nhận `graveCoords` và `tombstoneImageUrl` khi `allowP1 === true`.
+  - Đã xác nhận (TB): `saveLocalSyncSnapshot` (`App.tsx:484-493`) lưu `state.dataset.units` và `state.mapLocations` chưa lọc theo quyền của `uid` vào IndexedDB.
+  - Đã xác nhận (An toàn): PWA Workbox (`vite.config.ts:53-71`) chỉ cache tài sản tĩnh và `/assets/**/*`, loại trừ `/api/` khỏi fallback; tệp seed gốc `gia_pha_ho_do_v1.1_152_thanh_vien_48a7105e.json` (152 nút) chỉ chứa 8 khóa cấu trúc (`generation`, `husband`, `id`, `notes`, `parentUid`, `sheet`, `uid`, `wives`), chưa có PII hay tọa độ thật.
+- **Kiểm kê 6 tính năng game (bằng chứng mã nguồn)**:
+  - **Câu đối**: **MỘT PHẦN** — Mới vẽ tĩnh chữ Quốc ngữ `"TỔ ĐỨC LƯU QUANG"` / `"TÔN CÔNG KẾ THỪA"` trong SVG `pointer-events-none` (`AncestralHallArena.tsx:486-488, 559-567`) và nhãn nền `AncestralHall3DView.tsx:191-196`; **chưa có** tương tác bấm, chữ Hán, phiên âm hay giải nghĩa (`CẦN TRƯỞNG TỘC XÁC NHẬN`).
+  - **Thắp hương**: **MỘT PHẦN** — Đã có đặt hương miễn phí/có phí lên 18 ô `HALL_PLACEMENT_SLOTS` (`ancestralHallOfferings.ts:13-38, 137-160`), biểu tượng SVG có khói tĩnh (`OfferingVisual.tsx:10-55`), tôn trọng `reducedMotion`, kết nối `RitualsAndEvents.tsx:63-108`; **chưa có** hiệu ứng động khói bay hay âm thanh chuông/mõ.
+  - **Công đức**: **ĐÃ CÓ (luồng mô phỏng & chờ đối soát)** — Danh mục có hạng mục `cong_duc` (`ancestralHallOfferings.ts:124-134`) và phương thức `direct_transfer_adapter` đặt trạng thái `pending_treasurer_check` (`AncestralHallArena.tsx:807-815, 1036-1050`).
+  - **Cửa hàng**: **ĐÃ CÓ** — Tab `Vật phẩm` có lọc 6 nhóm, 10 vật phẩm, mua đặt ngay hoặc mua vào `Khay lễ vật` rồi bấm ô tọa độ CSS Grid `9×6` nghiêng 3D (`AncestralHallArena.tsx:709-755, 888-1125`, `AncestralHall3DView.tsx:138-153`), cùng Tab `Mua tự động` theo sự kiện (`AncestralHallArena.tsx:1273-1480`).
+  - **Ví tài khoản cá nhân**: **ĐÃ CÓ (cần rà ranh giới tiền thật)** — Tab `Ví & Nạp` (`AncestralHallArena.tsx:373-396, 1128-1270`) hiển thị điểm ảo, ví VNĐ trả trước, chờ đối soát, nút nạp thử Sandbox và biểu đồ `WalletAnalyticsChart`. Lưu ý `vndPrepaidBalance` và nút Sandbox cần chủ dự án chốt chính sách tách biệt với tiền thật theo mục `CẦN BẠN DUYỆT`.
+  - **QR công đức online (VietQR)**: **MỘT PHẦN** — Trong màn hình game (`AncestralHallArena.tsx`, `AncestralHall3DView.tsx`) **chưa có** QR VietQR; mới có lựa chọn text `vietqr_bank` và icon tĩnh `<QrCode />` (`Adapter mẫu`) tại `MemberWalletSettingsPanel.tsx:335-431`, chưa sinh mã ảnh VietQR.
+
+#### 3. Giải pháp được duyệt (kèm điểm)
+- Bổ sung lọc quyền trước khi lưu cache (`sanitizeWorkspaceForLocalCache` và `filterMapLocationsForRole` trong `src/utils/syncEngine.ts`), dùng `scopedUnits`/`scopedMapLocations` cho cả `localStorage` và IndexedDB, siết `filterUnitByRoleAndMatrix` ẩn `graveCoords`/`tombstoneImageUrl`/`graveCaretakerName` với `guest` (và làm mờ `province_approx` cho `member`/`editor`), đồng thời xóa `LOCAL_STORAGE_KEY` + dọn state nhạy cảm trong bộ nhớ khi đăng xuất/thu hồi quyền.
+- Điểm: Giá trị 5, Khả thi 5, An toàn 5, Chi phí 5, Văn hóa 5 (TB: 5.0). Không sửa `firestore.rules`, không đụng dữ liệu thật.
+
+#### 4. Đã làm gì (file đã sửa, nhánh)
+- Nhánh: `daily/2026-12-02`.
+- `src/utils/p0p1p2AndDashboard.ts`: siết `filterUnitByRoleAndMatrix` để ẩn `graveCoords`, `tombstoneImageUrl`, `graveCaretakerName` khỏi `guest` và làm mờ `graveCoords` cấp tỉnh với vai trò không có quyền P2.
+- `src/utils/syncEngine.ts`: thêm `LOCAL_STORAGE_KEY`, `filterMapLocationsForRole`, `sanitizeWorkspaceForLocalCache`, và cập nhật `purgeSensitiveLocalCache` xóa thêm `LOCAL_STORAGE_KEY`.
+- `src/App.tsx`: áp dụng `sanitizeWorkspaceForLocalCache` khi ghi `localStorage`, lưu `scopedUnits`/`scopedMapLocations` vào `saveLocalSyncSnapshot`, và làm sạch `state` khi đăng xuất/thu hồi quyền.
+- `src/utils/p0p1p2AndSync.test.ts`: thêm test kiểm chứng ẩn `graveCoords`/`contactChannels`/nháp riêng tư trong `filterUnitByRoleAndMatrix` và `sanitizeWorkspaceForLocalCache`.
+
+#### 5. Kết quả kiểm thử: ĐẠT (phạm vi local / unit & build)
+- `npm run lint` (`tsc --noEmit`): ĐẠT (0 lỗi).
+- `npm test` (`vitest run`): ĐẠT — 12/12 file test, 64/64 test đạt (tăng 1 test mới trong `p0p1p2AndSync.test.ts`).
+- `npm run build` (`vite build`): ĐẠT — build thành công ra `dist/`.
+- Giới hạn: chưa kiểm tra `localStorage`/IndexedDB thực tế trên trình duyệt khi đăng nhập/đăng xuất Firebase trực tiếp.
+
+#### 6. CẦN BẠN DUYỆT / CẦN BẠN CUNG CẤP
+- Tiếp tục theo dõi các mục tại `docs/BACKLOG.md`: xác nhận nội dung Hán Nôm/câu đối (`CẦN TRƯỞNG TỘC XÁC NHẬN`), chính sách ví VNĐ trả trước vs điểm ảo, và tài khoản/quy trình đối soát VietQR nếu triển khai công đức thật.
+- Quyền push/PR GitHub vẫn cần cấu hình git user và tài khoản có quyền ghi vào `moshap154/HoDO-ThanhHoa.git`.
+
+#### 7. Dự kiến ngày mai
+- P3: Đánh giá tách nhỏ `src/App.tsx` và `src/components/ProfileDrawer.tsx` kèm test bảo vệ hành vi.
+- Chuẩn bị phần tương tác câu đối trong `AncestralHallArena.tsx` ở trạng thái nháp gắn nhãn `CẦN TRƯỞNG TỘC XÁC NHẬN` (hoặc giữ nguyên chờ xác nhận từ trưởng tộc).
+
+---
+
+### BÁO CÁO NGÀY 2026-12-02 (Phiên 2)
+
+#### 1. Việc đã chọn (và vì sao)
+- P1: Thêm `vitest` và script `"test"`, chạy toàn bộ 11 file `*.test.ts` hiện có và sửa tương thích runner. Lý do: repo chưa có `vitest` hay script `test`, không thể chạy tự động 11 file test bằng `npm test` hoặc `node --test` (lỗi `ERR_MODULE_NOT_FOUND` do import không đuôi `.ts`). Tiêu chí hoàn tất: `npm test` chạy qua Vitest đạt 100% 11 file test cũ.
+- P1: Bảo mật `/api/extract-heritage` — bắt buộc Firebase ID token hợp lệ phía máy chủ, kiểm tra trạng thái thu hồi, giới hạn tần suất (IP + UID) và kích thước tệp/payload. Phạm vi không làm: không gọi Gemini thật hay gửi dữ liệu gia phả thật ra ngoài.
+- P1: Bảo mật `/api/kml/export` — xác thực Firebase ID token, lấy vai trò từ `/userRoles/{uid}` trên Firestore bằng chính token đã xác thực, không tin `actorRole` từ client, không sửa `firestore.rules`.
+
+#### 2. Phát hiện chính từ rà soát
+- Đã xác nhận (Cao): `package.json` chưa có `vitest` và script `"test"` (`package.json:6-13`); 11 file `src/utils/*.test.ts` đều dùng `import test from 'node:test'` và import không đuôi `.ts`, khiến `node --test` thất bại cả 11/11 file. Khi chạy thử bằng `npx tsx --test src/utils/*.test.ts`, toàn bộ 58 test logic đều đạt.
+- Đã xác nhận (Cao): `server.ts:91-228` cho phép gọi `POST /api/extract-heritage` không cần `Authorization`, chưa có rate limiting theo người dùng/IP, và dùng `express.json({ limit: '10mb' })` toàn cục (`server.ts:20`). `src/components/HeritageAndImport.tsx:168-176` chưa gửi Bearer token.
+- Đã xác nhận (Cao): `server.ts:31-89` tin trực tiếp `body.actorRole` từ client (`server.ts:45`) và còn xếp `branch_admin` vào `isAdminRole` (`server.ts:47-50`), rộng hơn `GoogleMyMapsPanel.tsx:77` và `isAdmin()` trong `firestore.rules:71-77`. `src/components/GoogleMyMapsPanel.tsx:250-263` gửi `actorRole` và chưa đính kèm Firebase ID token.
+- Chưa kiểm chứng trực tiếp với Firebase/Gemini live: môi trường local không có service account hay `GEMINI_API_KEY` thật nên phần xác minh token/Firestore live và Gemini live chỉ kiểm thử bằng khóa RSA/mock nội bộ.
+
+#### 3. Giải pháp được duyệt (kèm điểm)
+- **Việc 1 (Vitest)**: Cài `vitest@^5.1.2` (hỗ trợ sẵn `vite@^8.3.0`), thêm `"test": "vitest run"` và đổi `import test from 'node:test'` sang `import { test } from 'vitest'` ở 11 file test (giữ nguyên `node:assert/strict`). Điểm: Giá trị 5, Khả thi 5, An toàn 5, Chi phí 5, Văn hóa 5 (TB: 5.0). Chọn vì thay đổi tối thiểu, không thêm wrapper phức tạp.
+- **Việc 2 & 3 (Auth + Firestore role + Rate/Size limit)**: Tạo `src/server/apiSecurity.ts` xác minh chữ ký RS256 của Firebase ID token qua chứng chỉ công khai Google (kèm kiểm tra `iss`, `aud`, `exp`, `email_verified == true`), đọc `/userRoles/{uid}` qua Firestore REST API bằng chính `Bearer <idToken>` (tương thích `allow get: if isOwner(uid)` tại `firestore.rules:381`, không cần sửa `firestore.rules` và không lưu secret), dùng `createFixedWindowRateLimiter` (30 req/phút theo IP, 10 req/phút theo UID) và body limit theo route (`9mb` cho extract, `4mb` cho kml) + kiểm tra Base64 decoded <= 6MB. Điểm: Giá trị 5, Khả thi 5, An toàn 5, Chi phí 4, Văn hóa 5 (TB: 4.8). Chọn vì không cần sửa `firestore.rules` hay thêm dependency ngoài.
+
+#### 4. Đã làm gì (file đã sửa, nhánh)
+- Nhánh: `daily/2026-12-02` (giữ nguyên toàn bộ thay đổi tài liệu sẵn có trước phiên).
+- `package.json`: thêm `vitest@^5.1.2` vào `devDependencies` và script `"test": "vitest run"`.
+- 11 file `src/utils/*.test.ts`: chuyển dòng đầu từ `node:test` sang `vitest`.
+- `src/server/apiSecurity.ts` (mới): `verifyFirebaseIdToken`, `fetchUserRoleFromFirestore`, `createFixedWindowRateLimiter`, `computeBase64DecodedBytes`.
+- `src/server/createApiApp.ts` (mới) & `server.ts`: tách `createApiApp()` để test HTTP độc lập; bắt buộc Bearer token + vai trò Firestore ở cả `/api/extract-heritage` và `/api/kml/export`; bỏ tin cậy `actorRole`; siết `isAdminRole` chỉ còn `super_admin` và `clan_admin`; thêm rate limit & size limit + JSON error handler `413`/`400`.
+- `src/components/HeritageAndImport.tsx` & `src/components/GoogleMyMapsPanel.tsx`: lấy `idToken` từ `auth.currentUser.getIdToken()`, gửi `Authorization: Bearer ...`, bỏ gửi `actorRole`, không tự fallback offline khi máy chủ từ chối `401`/`403`.
+- `src/server/apiSecurity.test.ts` (mới): 5 test đơn vị & HTTP tích hợp bằng dữ liệu giả.
+
+#### 5. Kết quả kiểm thử: ĐẠT (trong phạm vi local / mock)
+- `npm run lint` (`tsc --noEmit`): ĐẠT (0 lỗi).
+- `npm test` (`vitest run`): ĐẠT — 12/12 file test, 63/63 test đạt (58 test sẵn có + 5 test bảo mật API mới).
+- `npm run build` (`vite build`): ĐẠT — build thành công ra `dist/`.
+- Giới hạn xác minh: chưa chạy kiểm thử đối đầu trực tiếp với Firebase Auth/Firestore/Gemini API thật và chưa chạy UI trên trình duyệt thực tế; các test API sử dụng cặp khóa RSA sinh cục bộ và mock `fetchImpl`/`generateAiExtract`.
+
+#### 6. CẦN BẠN DUYỆT / CẦN BẠN CUNG CẤP
+- Git cục bộ chưa cấu hình `user.name`/`user.email`, chưa cài `gh` CLI, và tài khoản Git đang đăng nhập (`HAANHBS`) bị GitHub từ chối quyền push (403) vào `moshap154/HoDO-ThanhHoa.git`. Cần đăng nhập tài khoản Git có quyền ghi (`moshap154`) để commit, push nhánh `daily/2026-12-02` và mở Pull Request.
+- Các quyết định nền tảng còn mở tiếp tục theo dõi tại `docs/BACKLOG.md`.
+
+#### 7. Dự kiến ngày mai
+- P2: Xác minh dữ liệu người sống/mồ mả lưu ở `localStorage` và các bản cache (báo cáo loại dữ liệu, không trích xuất dữ liệu thật).
+- P2: Kiểm kê tính năng game tại `AncestralHallArena.tsx` và `AncestralHall3DView.tsx` theo bằng chứng mã nguồn.
+
+---
+
+### BÁO CÁO NGÀY 2026-12-02
+
+#### 1. Việc đã chọn (và vì sao)
+- Ghi yêu cầu sản phẩm và quyền tự chủ thường trực để tiếp tục phát triển/test local mà không hỏi lại các quyết định kỹ thuật an toàn, theo yêu cầu của chủ dự án.
+- Đồng bộ hướng dẫn vận hành và backlog để phần chưa có quyết định không chặn các công việc độc lập an toàn.
+- Ghi nhận bổ sung ủy quyền của chủ dự án về cấu hình cron GitHub Actions, push nhánh làm việc, mở Pull Request và triển khai qua GitHub trong phạm vi repo.
+
+#### 2. Phát hiện chính từ rà soát
+- `docs/NHATKY.md` chưa tồn tại trước phiên này; đã xác nhận trong repo trước khi tạo, không có lịch sử cũ để khôi phục.
+- Hướng dẫn trước đó mâu thuẫn với quyền tự chủ mới: yêu cầu dừng ở rà soát ban đầu và xin duyệt từng giải pháp kỹ thuật. Đã điều chỉnh để chỉ dừng phần vướng ranh giới an toàn.
+- Các quyết định về phân quyền dữ liệu nhạy cảm, xác minh văn hóa, thanh toán thật, nền tảng ưu tiên và phát hành vẫn chưa được cung cấp; mặc định an toàn được ghi riêng, không suy diễn thành chấp thuận.
+- Đã kiểm tra `.github/workflows/daily-bot.yml`: lịch cron hằng ngày (`0 23 * * *` UTC) và `workflow_dispatch` đã tồn tại sẵn nên không cần tạo lịch trùng; các giới hạn về `main`, secrets, force-push và production dữ liệu/tiền thật vẫn giữ nguyên.
+
+#### 3. Giải pháp được duyệt (kèm điểm)
+- Ghi một tài liệu yêu cầu bền vững riêng, phân biệt yêu cầu đã biết, quyền tự chủ, ranh giới dừng, mặc định an toàn và quyết định còn mở. Đây là quyền tự chủ thường trực chủ dự án vừa yêu cầu; không dùng thang điểm như cổng xin phép.
+- Đồng bộ `docs/MASTER_PROMPT.md`, `CLAUDE.md` và `docs/BACKLOG.md` theo cùng chính sách; tiếp tục công việc local an toàn, không mở dịch vụ ngoài hoặc dùng dữ liệu thật.
+
+#### 4. Đã làm gì (file đã sửa, nhánh)
+- Nhánh: `daily/2026-12-02`.
+- Tạo `docs/PRODUCT_REQUIREMENTS.md` lưu phạm vi sản phẩm đã biết, ủy quyền tự chủ, mặc định an toàn, các điểm cần chủ dự án quyết định và tiêu chí ổn định local.
+- Cập nhật `docs/MASTER_PROMPT.md` để đọc tài liệu yêu cầu, tự triển khai công việc an toàn đã ủy quyền, chia nhỏ thay vì xin ngoại lệ, giữ ranh giới dừng và định nghĩa kiểm chứng ổn định local.
+- Cập nhật `CLAUDE.md` để nạp các nguồn trạng thái và yêu cầu sản phẩm mỗi phiên.
+- Cập nhật `docs/BACKLOG.md` để tiếp tục các việc an toàn và nêu rõ các quyết định chỉ chặn tính năng liên quan.
+- Tạo nhật ký này làm mục đầu tiên; không ghi lịch sử cho ngày trước.
+- Ghi nhận bổ sung (khôi phục phần bị ngắt trước lỗi API 402): đã cập nhật mục `## 8. Cập nhật quyết định` trong `docs/PRODUCT_REQUIREMENTS.md`, mục `## ỦY QUYỀN ĐÃ GHI NHẬN` trong `docs/BACKLOG.md` và bỏ câu chặn push/PR/cron mâu thuẫn trong `docs/MASTER_PROMPT.md`.
+
+#### 5. Kết quả kiểm thử: CHƯA ĐẠT
+- Chưa chạy lint/typecheck/test/build vì thay đổi chỉ là tài liệu.
+- `git diff --check` đạt; Git có cảnh báo chuẩn hóa LF sang CRLF cho `docs/MASTER_PROMPT.md`, không có lỗi whitespace.
+- Đã rà lại diff và danh sách file; chưa xác nhận hành vi ứng dụng.
+
+#### 6. CẦN BẠN DUYỆT / CẦN BẠN CUNG CẤP
+- Không cần quyết định thêm để lưu chính sách và tiếp tục các công việc local an toàn.
+- Các quyết định chưa có vẫn được theo dõi trong `docs/BACKLOG.md`; chúng chỉ chặn tính năng liên quan.
+
+#### 7. Dự kiến ngày mai
+- Tiếp tục backlog theo ưu tiên: thiết lập và chạy test suite hiện có; sau đó xử lý bảo mật API bằng môi trường local/dữ liệu giả, không sửa Firestore Rules.

@@ -118,13 +118,15 @@ import {
 import {
   createRevisionRecord,
   evaluateOutboxAgainstServer,
+  filterMapLocationsForRole,
+  LOCAL_STORAGE_KEY,
   loadLocalSyncSnapshot,
   purgeSensitiveLocalCache,
   restoreUnitFromRevision,
+  sanitizeWorkspaceForLocalCache,
   saveLocalSyncSnapshot,
 } from './utils/syncEngine';
 
-const STORAGE_KEY = 'gia_pha_do_tu_huy_v1_state';
 const SEED_JSON_PATH = '/assets/aistudio/gia_pha_ho_do_v1.1_152_thanh_vien_48a7105e.json';
 
 interface PersistedWorkspaceState {
@@ -250,7 +252,12 @@ export function App() {
         placedOfferings: SAMPLE_PLACED_OFFERINGS,
       };
       setState(freshState);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(freshState));
+      localStorage.setItem(
+        LOCAL_STORAGE_KEY,
+        JSON.stringify(
+          sanitizeWorkspaceForLocalCache(freshState, { effectiveRole: 'guest' })
+        )
+      );
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Lỗi không xác định khi bóc tách dữ liệu gia phả.'
@@ -263,7 +270,7 @@ export function App() {
   // Load workspace from localStorage or seed file
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as PersistedWorkspaceState;
         if (parsed?.dataset?.units?.length > 0) {
@@ -350,6 +357,11 @@ export function App() {
           prevAuthUidRef.current = null;
           if (oldUid) {
             void purgeSensitiveLocalCache(oldUid);
+            setState((prev) =>
+              prev
+                ? sanitizeWorkspaceForLocalCache(prev, { effectiveRole: 'guest' })
+                : prev
+            );
           }
           setAuthSession(INITIAL_GUEST_SESSION);
           return;
@@ -359,6 +371,11 @@ export function App() {
           const loaded = await loadOrBootstrapUserRole(user);
           if (loaded.status === 'revoked' || loaded.revoked) {
             await purgeSensitiveLocalCache(user.uid);
+            setState((prev) =>
+              prev
+                ? sanitizeWorkspaceForLocalCache(prev, { effectiveRole: 'guest' })
+                : prev
+            );
             await signOut(auth);
             setAuthSession({
               ...loaded,
@@ -470,28 +487,6 @@ export function App() {
       unsubConfig?.();
     };
   }, [showNotice]);
-
-  // Persist workspace to localStorage + per-UID IndexedDB snapshot
-  useEffect(() => {
-    if (!state) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors cleanly
-    }
-
-    if (authSession.status === 'authenticated' && authSession.uid) {
-      void saveLocalSyncSnapshot({
-        uid: authSession.uid,
-        updatedAt: new Date().toISOString(),
-        units: state.dataset.units,
-        mapLocations: state.mapLocations,
-        myMapConfigs: state.myMapConfigs,
-        offlineQueue: state.offlineQueue,
-        revisions: state.revisions,
-      });
-    }
-  }, [state, authSession.status, authSession.uid]);
 
   // Sync theme, accessibility, font scale & language on documentElement
   useEffect(() => {
@@ -760,49 +755,50 @@ export function App() {
 
   const scopedMapLocations = useMemo(() => {
     if (!state) return [];
-    if (effectiveRole === 'clan_admin' || effectiveRole === 'super_admin') {
-      return state.mapLocations;
-    }
-    return state.mapLocations.filter((loc) => {
-      if (effectiveRole === 'guest') {
-        const isPublicSample = Boolean(loc.isSamplePlaceholder && loc.privacy === 'public');
-        if (loc.verificationStatus !== 'verified' && !isPublicSample) return false;
-        if (
-          loc.privacy === 'private' ||
-          loc.privacy === 'family' ||
-          loc.privacy === 'branch_only'
-        ) {
-          return false;
-        }
-        if (loc.layer === 'thanh_vien' && loc.privacy !== 'public') return false;
-        return loc.privacy === 'public';
-      }
-      if (loc.privacy === 'private') {
-        return Boolean(
-          (authSession.linkedUnitUid && loc.linkedUnitUid === authSession.linkedUnitUid) ||
-            (authSession.uid && loc.submittedUid === authSession.uid)
-        );
-      }
-      if (loc.privacy === 'branch_only' && effectivePrefs.activeBranchScope) {
-        if (effectiveRole === 'branch_admin') {
-          return (
-            !loc.branchId ||
-            loc.branchId === 'all' ||
-            loc.branchId === effectivePrefs.activeBranchScope ||
-            loc.branchScope.includes(effectivePrefs.activeBranchScope)
-          );
-        }
-        return (
-          !loc.branchId ||
-          loc.branchId === 'all' ||
-          loc.branchId === effectivePrefs.activeBranchScope ||
-          loc.branchScope.includes(effectivePrefs.activeBranchScope) ||
-          Boolean(authSession.uid && loc.submittedUid === authSession.uid)
-        );
-      }
-      return true;
+    return filterMapLocationsForRole(state.mapLocations, {
+      effectiveRole,
+      linkedUnitUid: authSession.linkedUnitUid,
+      uid: authSession.uid,
+      branchScope: effectivePrefs.activeBranchScope,
     });
   }, [state, effectiveRole, authSession.linkedUnitUid, authSession.uid, effectivePrefs.activeBranchScope]);
+
+  // Persist role-sanitized workspace to localStorage + per-UID IndexedDB snapshot
+  useEffect(() => {
+    if (!state) return;
+    const sanitized = sanitizeWorkspaceForLocalCache(state, {
+      effectiveRole,
+      linkedUnitUid: authSession.linkedUnitUid,
+      uid: authSession.uid,
+      branchScope: effectivePrefs.activeBranchScope,
+    });
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sanitized));
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+
+    if (authSession.status === 'authenticated' && authSession.uid) {
+      void saveLocalSyncSnapshot({
+        uid: authSession.uid,
+        updatedAt: new Date().toISOString(),
+        units: scopedUnits,
+        mapLocations: scopedMapLocations,
+        myMapConfigs: sanitized.myMapConfigs,
+        offlineQueue: state.offlineQueue,
+        revisions: state.revisions,
+      });
+    }
+  }, [
+    state,
+    effectiveRole,
+    authSession.status,
+    authSession.uid,
+    authSession.linkedUnitUid,
+    effectivePrefs.activeBranchScope,
+    scopedUnits,
+    scopedMapLocations,
+  ]);
 
   if (loading) {
     return (
@@ -879,6 +875,9 @@ export function App() {
       const uidToPurge = authSession.uid;
       await signOut(auth);
       await purgeSensitiveLocalCache(uidToPurge);
+      setState((prev) =>
+        prev ? sanitizeWorkspaceForLocalCache(prev, { effectiveRole: 'guest' }) : prev
+      );
       setAuthSession(INITIAL_GUEST_SESSION);
       setActiveTab('dashboard');
       showNotice('Đã đăng xuất và xóa bộ nhớ tạm nhạy cảm trên thiết bị.');
@@ -2925,7 +2924,7 @@ export function App() {
               onCommitStagedImport={handleCommitStagedImport}
               onSyncOfflineQueue={handleSyncOfflineQueue}
               onResetToOriginalSeed={() => {
-                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(LOCAL_STORAGE_KEY);
                 void initializeFromSeedFile();
                 showNotice('Đã khôi phục toàn bộ dữ liệu gốc 152 cụm hồ sơ.');
               }}

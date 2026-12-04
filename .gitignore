@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+setup-tokenhub-claude.ps1 
+setup-cloudflare-all.bat 

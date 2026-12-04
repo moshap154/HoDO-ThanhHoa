@@ -35,6 +35,7 @@ import {
   parseKmlToStagingCandidates,
 } from '../utils/googleMyMapsKml';
 import { canRoleViewByPrivacy, getPrivacyLabelVi } from '../utils/profileDossier';
+import { getFirebaseServices } from '../utils/firebaseClient';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
 
 export interface GoogleMyMapsPanelProps {
@@ -246,38 +247,51 @@ export const GoogleMyMapsPanel: React.FC<GoogleMyMapsPanelProps> = ({
       let redactedCount = 0;
 
       if (!isOffline) {
+        let authDeniedMsg = '';
         try {
-          const res = await fetch('/api/kml/export', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              familyName,
-              pins,
-              routes,
-              scope: effectiveScope,
-              actorRole: activeRole,
-              exportedBy: activeUserName,
-              includePrivateResidences: isAdmin ? includePrivateResidences : false,
-              includeUnverified: isAdmin ? includeUnverified : false,
-            }),
-          });
-          if (res.ok) {
+          const { auth } = getFirebaseServices();
+          const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
+          if (idToken) {
+            const res = await fetch('/api/kml/export', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({
+                familyName,
+                pins,
+                routes,
+                scope: effectiveScope,
+                exportedBy: activeUserName,
+                includePrivateResidences: isAdmin ? includePrivateResidences : false,
+                includeUnverified: isAdmin ? includeUnverified : false,
+              }),
+            });
             const json = (await res.json()) as {
               ok: boolean;
+              message?: string;
               kmlContent: string;
               exportedPinCount: number;
               exportedRouteCount: number;
               redactedCount: number;
             };
-            if (json.ok && json.kmlContent) {
+            if (res.ok && json.ok && json.kmlContent) {
               kmlContent = json.kmlContent;
               exportedPinCount = json.exportedPinCount;
               exportedRouteCount = json.exportedRouteCount;
               redactedCount = json.redactedCount;
+            } else if (res.status === 401 || res.status === 403) {
+              authDeniedMsg =
+                json.message || 'Phiên đăng nhập không đủ quyền xuất KML từ máy chủ.';
             }
           }
         } catch {
           // Fallback to offline generator below
+        }
+        if (authDeniedMsg) {
+          setPanelError(authDeniedMsg);
+          return;
         }
       }
 

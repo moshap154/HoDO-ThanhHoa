@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ClanUnit, RoleId, HeritageAsset } from '../../types/genealogy';
 
+
 interface LegacyTabProps {
   unit: ClanUnit;
   assets: HeritageAsset[];
@@ -102,6 +103,8 @@ export function LegacyTab({
                 key={asset.id}
                 asset={asset}
                 onSelectAsset={onSelectAsset}
+                getAssetIcon={getAssetIcon}
+                getCategoryLabel={getCategoryLabel}
               />
             ))}
           </div>
@@ -181,7 +184,7 @@ export function LegacyTab({
       </div>
 
       {/* Achievements and Contributions */}
-      {(unit.achievements?.length > 0 || unit.clanContributions?.length > 0) && (
+      {((unit.achievements?.length || 0) > 0 || (unit.clanContributions?.length || 0) > 0) && (
         <div className="space-y-4">
           <h3 className="text-lg font-medium text-stone-950 dark:text-stone-50">
             Thành tựu & Đóng góp
@@ -265,9 +268,11 @@ function DocumentCard({ title, description, type = 'official', unit }: DocumentC
 interface HeritageAssetCardProps {
   asset: HeritageAsset;
   onSelectAsset?: (assetId: string) => void;
+  getAssetIcon: (category: string) => string;
+  getCategoryLabel: (category: string) => string;
 }
 
-function HeritageAssetCard({ asset, onSelectAsset }: HeritageAssetCardProps) {
+function HeritageAssetCard({ asset, onSelectAsset, getAssetIcon, getCategoryLabel }: HeritageAssetCardProps) {
   return (
     <div
       className="bg-white dark:bg-stone-800 rounded-lg p-4 border border-stone-200 dark:border-stone-700 hover:shadow-md transition-shadow cursor-pointer"

@@ -300,16 +300,7 @@ export function useProfileDrawer() {
     setPrintPreviewOpen,
 
     // All-in-one reset function
-    resetAllStates: useCallback(() => {
-      setEditingIdentity(false);
-      setEditingBio(false);
-      setEditingProvenance(false);
-      setPortraitError(false);
-      setPrintPreviewOpen(false);
-      setCopiedLink(false);
-      setMediaFeedback('');
-      setHasUnsavedChanges(false);
-    }, []),
+    resetAllStates,
 
     // Handlers
     handleTabChange,
@@ -320,6 +311,5 @@ export function useProfileDrawer() {
     discardChanges,
     handleClose,
     resetForms,
-    resetAllStates,
   };
 }

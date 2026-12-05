@@ -142,8 +142,10 @@ export const ProfileDrawerV2: React.FC<ProfileDrawerV2Props> = ({
     isEditing,
     hasUnsavedChanges,
     editingIdentity,
+    setEditingIdentity,
     idForm,
     editingBio,
+    setEditingBio,
     bioForm,
     mediaUrlInput,
     mediaFeedback,
@@ -220,8 +222,8 @@ export const ProfileDrawerV2: React.FC<ProfileDrawerV2Props> = ({
     [unit, allUnits]
   );
 
-  const ancestors = useMemo(() => unit ? getAncestors([unit], allUnits) : [], [unit, allUnits]);
-  const descendants = useMemo(() => unit ? getDescendants([unit], allUnits) : [], [unit, allUnits]);
+  const ancestors = useMemo(() => unit ? getAncestors([unit], unit.uid) : [], [unit, allUnits]);
+  const descendants = useMemo(() => unit ? getDescendants([unit], unit.uid) : [], [unit, allUnits]);
 
   // Map tab IDs to match hook
   const tabMap: Record<ProfileTabId, ProfileTabId> = {

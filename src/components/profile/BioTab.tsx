@@ -130,7 +130,7 @@ export function BioTab({
                           {event.description}
                         </p>
                       )}
-                      {event.location && (
+                      {'location' in event && event.location && (
                         <p className="text-stone-500 dark:text-stone-400 mt-1 text-xs">
                           📍 {event.location}
                         </p>

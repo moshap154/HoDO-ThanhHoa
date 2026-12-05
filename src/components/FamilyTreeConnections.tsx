@@ -70,7 +70,7 @@ export function FamilyTreeConnections({
       if (!slot.linkedUnitUid) return;
 
       const unit = allUnits.find(u => u.uid === slot.linkedUnitUid);
-      const generation = unit?.generation || 'unknown';
+      const generation = unit?.generation?.toString() || 'unknown';
 
       if (!groups.has(generation)) {
         groups.set(generation, []);
@@ -106,7 +106,7 @@ export function FamilyTreeConnections({
           <div className="text-sm">
             <span className="bg-blue-100 dark:bg-blue-900/30 px-3 py-1.5 rounded-full">
               <MapPin className="w-4 h-4 inline mr-1" />
-              {userUnit.name} (Thế hệ {userUnit.generation})
+              {userUnit.husband?.name || userUnit.wives[0]?.name || 'N/A'} (Thế hệ {userUnit.generation})
             </span>
           </div>
         )}
@@ -147,7 +147,7 @@ export function FamilyTreeConnections({
                     </span>
                   </div>
                   <h4 className="font-medium text-stone-950 dark:text-stone-50">
-                    {unit ? unit.name : `Thế hệ ${generation}`}
+                    {unit ? unit.husband?.name || unit.wives[0]?.name || `Thế hệ ${generation}` : `Thế hệ ${generation}`}
                   </h4>
                   {unit && (
                     <span className="text-xs text-stone-500 dark:text-stone-400">
@@ -178,7 +178,7 @@ export function FamilyTreeConnections({
                             </div>
                             {unit && (
                               <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                                ← {unit.name}
+                                ← {unit.husband?.name || unit.wives[0]?.name || 'N/A'}
                               </div>
                             )}
                           </div>

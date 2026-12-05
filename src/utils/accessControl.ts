@@ -86,13 +86,13 @@ export function filterMapLocationsByAccess(
   accessControl: AccessControlMatrix
 ) {
   return locations.filter(location => {
-    // Hide grave coordinates for unauthorized users
-    if (location.type === 'grave' && !accessControl.canViewGraveCoords) {
+    // Hide gravesite coordinates for unauthorized users
+    if (location.locationType === 'gravesite' && !accessControl.canViewGraveCoords) {
       return false;
     }
 
-    // Hide tombstone images for unauthorized users
-    if (location.type === 'tombstone' && !accessControl.canViewTombstoneImages) {
+    // Hide heritage site images for unauthorized users
+    if (location.locationType === 'heritage_site' && !accessControl.canViewTombstoneImages) {
       return false;
     }
 
@@ -130,7 +130,7 @@ export function getVisiblePlacementSlots(
   });
 }
 
-function isFamilyRelated(unit: ClanUnit, targetUid: string, allUnits: ClanUnit[]): boolean {
+export function isFamilyRelated(unit: ClanUnit, targetUid: string, allUnits: ClanUnit[]): boolean {
   // Check if target is the unit itself
   if (unit.uid === targetUid) return true;
 
@@ -142,7 +142,7 @@ function isFamilyRelated(unit: ClanUnit, targetUid: string, allUnits: ClanUnit[]
   if (hasChild) return true;
 
   // Check if target is spouse
-  if (unit.husband?.uid === targetUid || unit.wives?.some(w => w.uid === targetUid)) return true;
+  if (unit.husband?.name === targetUid || unit.wives?.some(w => w.name === targetUid)) return true;
 
   // Check ancestors recursively
   if (unit.parentUid) {

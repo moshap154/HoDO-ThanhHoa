@@ -21,8 +21,8 @@ export function RelativesTab({
   onSelectUnit,
 }: RelativesTabProps) {
   // Calculate relatives
-  const ancestors = getAncestors(unit, allUnits);
-  const descendants = getDescendants(unit, allUnits);
+  const ancestors = getAncestors([unit], unit.uid);
+  const descendants = getDescendants([unit], unit.uid);
 
   // Find siblings (same parent and branch)
   const siblings = allUnits.filter(u =>

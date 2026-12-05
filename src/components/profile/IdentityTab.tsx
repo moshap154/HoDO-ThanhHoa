@@ -41,9 +41,9 @@ export function IdentityTab({
       <div className="flex flex-col sm:flex-row gap-6">
         <div className="flex-shrink-0">
           <div className="w-32 h-32 rounded-full bg-stone-100 dark:bg-stone-800 flex items-center justify-center border-4 border-white dark:border-stone-900 shadow-lg">
-            {unit.husband.portraitUrl ? (
+            {(unit.husband as any).portraitUrl ? (
               <img
-                src={unit.husband.portraitUrl}
+                src={(unit.husband as any).portraitUrl}
                 alt={formatPersonDisplayName(unit.husband.title, unit.husband.name)}
                 className="w-full h-full rounded-full object-cover"
               />

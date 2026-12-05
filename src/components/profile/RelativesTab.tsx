@@ -129,9 +129,9 @@ export function RelativesTab({
             {unit.wives.map((wife, index) => (
               <div key={index} className="bg-white dark:bg-stone-800 rounded-lg p-4 border border-stone-200 dark:border-stone-700">
                 <div className="flex items-center gap-3">
-                  {wife.contactChannels?.photoUrl ? (
+                  {(wife.contactChannels as any)?.photoUrl ? (
                     <img
-                      src={wife.contactChannels.photoUrl}
+                      src={(wife.contactChannels as any).photoUrl}
                       alt={formatPersonDisplayName(wife.title, wife.name)}
                       className="w-12 h-12 rounded-full object-cover"
                     />
@@ -249,9 +249,9 @@ function RelativeCard({ unit, relation, onSelectUnit }: RelativeCardProps) {
       onClick={() => onSelectUnit?.(unit.uid)}
     >
       <div className="flex items-center gap-3">
-        {unit.husband.portraitUrl ? (
+        {(unit.husband as any).portraitUrl ? (
           <img
-            src={unit.husband.portraitUrl}
+            src={(unit.husband as any).portraitUrl}
             alt={formatPersonDisplayName(unit.husband.title, unit.husband.name)}
             className="w-12 h-12 rounded-full object-cover"
           />

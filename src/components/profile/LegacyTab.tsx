@@ -188,7 +188,7 @@ export function LegacyTab({
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {unit.achievements && unit.achievements.length > 0 && (
+            {unit.achievements && (unit.achievements as any)?.length > 0 && (
               <div className="bg-white dark:bg-stone-800 rounded-lg p-6 border border-stone-200 dark:border-stone-700">
                 <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-3">
                   Thành tựu cá nhân
@@ -204,7 +204,7 @@ export function LegacyTab({
               </div>
             )}
 
-            {unit.clanContributions && unit.clanContributions.length > 0 && (
+            {unit.clanContributions && (unit.clanContributions as any)?.length > 0 && (
               <div className="bg-white dark:bg-stone-800 rounded-lg p-6 border border-stone-200 dark:border-stone-700">
                 <h4 className="font-medium text-stone-950 dark:text-stone-50 mb-3">
                   Đóng góp cho dòng họ

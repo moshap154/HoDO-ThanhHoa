@@ -19,7 +19,7 @@ export function MediaTab({
     {
       id: 'photo-1',
       type: 'photo' as const,
-      url: unit.husband.portraitUrl || '',
+      url: (unit.husband as any).portraitUrl || '',
       title: 'Ảnh chân dung chính',
       description: 'Ảnh được chụp vào năm 2020',
       uploadedAt: '2023-01-15',

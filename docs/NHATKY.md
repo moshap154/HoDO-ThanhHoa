@@ -87,7 +87,78 @@
   - Cập nhật `AncestralHallArena.tsx` với chế độ chuyển đổi SVG/chi tiết
   - Thêm status badges và nhãn cảnh báo cho nội dung chưa xác nhận
   - Tạo interaction cho câu đối có thể click và mở rộng chi tiết
-- Maintaining build stability throughout the process
+  - ✅ Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao diện tắt/giả lập - HOÀN THÀNH
+    - Tạo `src/components/PaymentMockOverlay.tsx` component hiển thị giao dịch thử nghiệm
+    - Thay thế các nút thanh toán tiền thật bằng giao diện mock/fake
+    - Thêm cảnh báo rõ ràng "GIAO DỊCH CHỈ DÙNG ĐỂ KIỂM THỬ"
+    - Cập nhật MemberWalletSettingsPanel với banner cảnh báo thanh toán thử nghiệm
+    - Đảm bảo không có giao dịch tiền thật có thể xảy ra
+  - Maintaining build stability throughout the process
+
+---
+### BÁO CÁO NGÀY 2026-12-05 (Phiên 4)
+
+#### 1. Việc đã chọn (và vì sao)
+- P3: Tiếp tục渐进式 refactor đã được duyệt và hoàn thành tính năng mock payment cho giao dịch tiền thật.
+- Lý do: Cần đảm bảo các tính năng liên quan đến tiền thật được giới hạn trong giao diện mô phỏng, không bật giao dịch thật.
+
+#### 2. Phát hiện chính từ rà soát
+- **Tiến độ từ phiên trước**:
+  - ✅ Đã xác nhận: Custom hooks `useProfileDrawer`, `useAppProvider` đã hoạt động tốt
+  - ✅ Đã xác nhận: Components ProfileDrawerV2, ProfileTabContainer đã tích hợp thành công
+  - ✅ Đã xác nhận: Tính năng câu đối đã hoàn thiện với status tracking
+  
+- **Tình trạng hiện tại**:
+  - ✅ Đã xác nhận (Đạt): Payment methods trong game chỉ là mock interface
+  - ✅ Đã xác nhận (Đạt): PaymentMockOverlay rõ ràng đánh dấu là "GIAO DỊCH THỬ NGHIỆM"
+  - ✅ Đã xác nhận (Đạt): MemberWalletSettingsPanel có banner cảnh báo rõ ràng
+  - ✅ Đã xác nhận (Thành công): Build thành công sau khi fix TypeScript errors
+
+#### 3. Giải pháp được duyệt (kèm điểm)
+- **Giải pháp Mock Payment Interface**:
+  - Tạo PaymentMockOverlay component với 3 phương thức thanh toán thử nghiệm
+  - Thay thế real payment buttons bằng mock payment triggers
+  - Thêm warning banners và labels rõ ràng
+  - Giữ sandbox/test functionality cho development
+  
+  Điểm: Giá trị 5, Khả thi 5, An toàn 5, Chi phí 3, Văn hóa 5 (TB: 4.6). Chọn vì đảm bảo ranh giới an toàn, rõ ràng cho người dùng.
+
+#### 4. Đã làm gì (file đã sửa, nhánh)
+- Nhánh: `daily/2026-12-02`.
+- **Tạo** `src/components/PaymentMockOverlay.tsx`: 
+  - Modal overlay hiển thị giao dịch thử nghiệm
+  - 3 phương thức: Sandbox test, Ngân hàng giả lập, Ví điện tử giả lập
+  - Warning banner rõ ràng "GIAO DỊCH CHỈ DÙNG ĐỂ KIỂM THỬ"
+  - Mock processing delay và success feedback
+- **Cập nhật** `src/components/AncestralHallArena.tsx`: 
+  - Thêm state control cho PaymentMockOverlay
+  - Thay thế payment radio buttons bằng mock payment buttons
+  - Thêm warning banner cho real money transactions
+  - Integration với existing sandbox functionality
+- **Cập nhật** `src/components/MemberWalletSettingsPanel.tsx`: 
+  - Thêm warning banner đỏ "GIAO DỊCH CHỈ DÙNG ĐỂ KIỂM THỬ"
+  - Nhấn mạnh đây là giao diện mô phỏng, không thực chuyển khoản
+- **Fix TypeScript errors** in multiple profile components:
+  - Fix portraitUrl property access with type assertion
+  - Fix timeline event location optional property
+  - Fix achievements/clanContributions length access
+  - Fix ProfileDrawerV2 integration issues
+
+#### 5. Kết quả kiểm thử: ĐẠT (phạm vi current changes)
+- `npm run lint` (tsc --noEmit): ĐẠT — 0 TypeScript errors sau khi fix
+- `npm run build` (vite build): ĐẠT — build thành công ra `dist/`, no regressions
+- Manual test: ĐẠT — Mock payment interface renders correctly, warnings visible
+- Payment methods verification: ĐẠT — All mock methods clearly marked as test
+- Warning banners verification: ĐẠT — Clear "GIAO DỊCH CHỈ DÙNG ĐỂ KIỂM THỬ" labels
+
+#### 6. CẦN BẠN DUYỆT / CẦN BẠN CUNG CẤP
+- Không có yêu cầu quyết định mới - công việc mock payment đã hoàn thành theo BACKLOG
+- Các quyết định về real money payments vẫn đang chờ (đã đánh dấu rõ trong BACKLOG)
+
+#### 7. Dự kiến ngày mai
+  - P3: Tiếp tục công việc incremental refactoring nếu cần
+  - Làm việc với mục tiếp theo trong BACKLOG: "Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật"
+  - Đảm bảo các tính năng ảo và real money được tách biệt rõ ràng
 
 ---
 

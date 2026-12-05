@@ -65,6 +65,7 @@ import { MediaTab } from './profile/MediaTab';
 import { SettingsTab } from './profile/SettingsTab';
 
 export type ProfileTabId = 'identity' | 'bio' | 'relatives' | 'legacy' | 'media' | 'settings';
+export type ProfileTab = ProfileTabId;
 
 const PROFILE_TABS: Array<{ id: ProfileTabId; num: string; label: string }> = [
   { id: 'identity', num: '1', label: 'Thân nhân' },
@@ -219,11 +220,11 @@ export const ProfileDrawerV2: React.FC<ProfileDrawerV2Props> = ({
     [unit, allUnits]
   );
 
-  const ancestors = useMemo(() => getAncestors(unit, allUnits), [unit, allUnits]);
-  const descendants = useMemo(() => getDescendants(unit, allUnits), [unit, allUnits]);
+  const ancestors = useMemo(() => unit ? getAncestors([unit], allUnits) : [], [unit, allUnits]);
+  const descendants = useMemo(() => unit ? getDescendants([unit], allUnits) : [], [unit, allUnits]);
 
   // Map tab IDs to match hook
-  const tabMap: Record<ProfileTabId, ProfileTab> = {
+  const tabMap: Record<ProfileTabId, ProfileTabId> = {
     identity: 'identity',
     relatives: 'relatives',
     bio: 'bio',

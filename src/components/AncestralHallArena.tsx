@@ -35,6 +35,7 @@ import { AncestralHall3DView } from './AncestralHall3DView';
 import { OfferingSvgVisual } from './OfferingVisual';
 import { WalletAnalyticsChart } from './WalletAnalyticsChart';
 import { CoupletsDisplay } from './CoupletsDisplay';
+import { PaymentMockOverlay } from './PaymentMockOverlay';
 import { confirmedCouplets, pendingCouplets, draftCouplets } from '../data/coupletsData';
 
 export { OfferingSvgVisual };
@@ -149,6 +150,12 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   // Couplets state
   const [coupletsDisplayMode, setCoupletsDisplayMode] = useState<'svg' | 'detailed'>('svg');
   const [expandedCouplet, setExpandedCouplet] = useState<string | null>(null);
+
+  // Payment mock overlay state
+  const [showPaymentMock, setShowPaymentMock] = useState(false);
+  const [mockPaymentItem, setMockPaymentItem] = useState<OfferingItem | null>(null);
+  const [mockPaymentAmount, setMockPaymentAmount] = useState(0);
+  const [mockPaymentCurrency, setMockPaymentCurrency] = useState<'VND' | 'POINTS'>('VND');
 
   // Wallet top-up state
   const [bankTopUpAmount, setBankTopUpAmount] = useState<number>(500000);
@@ -365,6 +372,21 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   const handleToggleCoupletsDisplay = () => {
     setCoupletsDisplayMode(coupletsDisplayMode === 'svg' ? 'detailed' : 'svg');
     setExpandedCouplet(null);
+  };
+
+  const handleShowMockPayment = (item: OfferingItem, amount: number, currency: 'VND' | 'POINTS') => {
+    setMockPaymentItem(item);
+    setMockPaymentAmount(amount);
+    setMockPaymentCurrency(currency);
+    setShowPaymentMock(true);
+  };
+
+  const handleMockPaymentComplete = () => {
+    // Simulate successful payment
+    setActionFeedback({
+      type: 'success',
+      text: `Giao dịch thử nghiệm thành công! ${mockPaymentAmount.toLocaleString('vi-VN')} ${mockPaymentCurrency} đã được cộng.`
+    });
   };
 
   const inspectedOfferings = offeringsBySlot.get(inspectedSlot.id) || [];
@@ -1083,36 +1105,49 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                     )}
                     {selectedItem.realValueVnd > 0 && (
                       <>
-                        <label className="flex items-center justify-between gap-2 p-2 rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 cursor-pointer">
+                        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 mb-3">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></span>
+                            <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+ THANH TOÁN THỬ NGHIỆM - KHÔNG T� TIỀN THẬT
+                            </span>
+                          </div>
+                          <p className="text-xs text-amber-700 dark:text-amber-300">
+                            Tất cả giao dịch VNĐ dưới đây là giao diện mô phỏng để kiểm thử UI. Không thực chuyển khoản.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleShowMockPayment(selectedItem, selectedItem.realValueVnd, 'VND')}
+                          className="w-full flex items-center justify-between gap-2 p-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                        >
                           <span className="flex items-center gap-2">
-                            <input
-                              type="radio"
-                              name="offering-pay"
-                              checked={paymentMethod === 'wallet_vnd'}
-                              onChange={() => setPaymentMethod('wallet_vnd')}
-                              className="accent-[#991B1B]"
-                            />
-                            <span>Trừ từ Ví VNĐ trả trước</span>
+                            <div className="w-5 h-5 bg-emerald-500 rounded flex items-center justify-center">
+                              <span className="text-white text-xs font-bold">VND</span>
+                            </div>
+                            <span className="font-medium">Thanh toán VND thử nghiệm</span>
                           </span>
                           <span className="font-mono-tabular font-semibold text-emerald-800 dark:text-emerald-300">
                             {selectedItem.realValueVnd.toLocaleString('vi-VN')} đ
                           </span>
-                        </label>
-                        <label className="flex items-center justify-between gap-2 p-2 rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 cursor-pointer">
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleShowMockPayment(selectedItem, selectedItem.realValueVnd, 'VND')}
+                          className="w-full flex items-center justify-between gap-2 p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
+                        >
                           <span className="flex items-center gap-2">
-                            <input
-                              type="radio"
-                              name="offering-pay"
-                              checked={paymentMethod === 'direct_transfer_adapter'}
-                              onChange={() => setPaymentMethod('direct_transfer_adapter')}
-                              className="accent-[#991B1B]"
-                            />
-                            <span>Chuyển khoản trực tiếp (Chờ thủ quỹ đối soát)</span>
+                            <div className="w-5 h-5 bg-blue-500 rounded flex items-center justify-center">
+                              <span className="text-white text-xs font-bold">QR</span>
+                            </div>
+                            <span className="font-medium">Thanh toán QR thử nghiệm</span>
                           </span>
-                          <span className="font-mono-tabular font-semibold">
+                          <span className="font-mono-tabular font-semibold text-blue-800 dark:text-blue-300">
                             {selectedItem.realValueVnd.toLocaleString('vi-VN')} đ
                           </span>
-                        </label>
+                        </button>
                       </>
                     )}
                   </div>
@@ -1545,6 +1580,17 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
           )}
         </div>
       </div>
+
+      {/* Payment Mock Overlay */}
+      {showPaymentMock && mockPaymentItem && (
+        <PaymentMockOverlay
+          item={mockPaymentItem}
+          amount={mockPaymentAmount}
+          currency={mockPaymentCurrency}
+          onClose={() => setShowPaymentMock(false)}
+          onMockPayment={handleMockPaymentComplete}
+        />
+      )}
     </section>
   );
 };

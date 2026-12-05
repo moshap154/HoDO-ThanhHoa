@@ -243,13 +243,34 @@ export const MemberWalletSettingsPanel: React.FC<MemberWalletSettingsPanelProps>
             data-testid="realistic-topup-panel"
             className="border border-amber-300 dark:border-amber-800 bg-[#FBF9F5] dark:bg-[#141210] rounded-lg p-5 space-y-5"
           >
+            {/* Warning Banner */}
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4">
+              <div className="flex items-start gap-3">
+                <div className="w-5 h-5 bg-red-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="text-white text-xs font-bold">!</span>
+                </div>
+                <div>
+                  <h4 className="font-medium text-red-800 dark:text-red-200 mb-1">
+                    ⚠️ GIAO DỊCH CHỈ DÙNG ĐỂ KIỂM THỬ
+                  </h4>
+                  <p className="text-sm text-red-700 dark:text-red-300">
+                    Tất cả chức năng thanh toán tiền thật (VNĐ, QR code) chỉ là giao diện mô phỏng.
+                    Không thực hiện chuyển khoản hay thanh toán thật. Dữ liệu chỉ để kiểm thử UI/UX.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
               <div>
                 <h3 className="text-base font-semibold text-stone-950 dark:text-stone-50">
-                  Mô phỏng Quy trình Nạp Công đức Thực tế
+                  MÔ PHỎNG Quy trình Nạp Công đức Thực tế
                 </h3>
                 <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-                  Chọn mức nạp, xem thông tin chuyển khoản/QR đối soát và tạo lệnh giao dịch. Khi nạp qua ngân hàng thật, số dư chỉ cộng sau khi Thủ quỹ hoặc Webhook xác nhận.
+                  Chọn mức nạp, xem thông tin chuyển khoản/QR đối soát và tạo lệnh giao dịch GIẢ LẬP.
+                  <span className="text-red-600 dark:text-red-400 font-medium">
+                    KHÔNG THỰC CHUYỂN KHOẢN THẬT.
+                  </span>
                 </p>
               </div>
               <button

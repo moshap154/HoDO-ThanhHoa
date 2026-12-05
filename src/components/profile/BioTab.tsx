@@ -45,7 +45,7 @@ export function BioTab({
     ...(unit.careerTimeline ? unit.careerTimeline.map(item => ({
       title: item.title,
       date: item.period,
-      description: item.note,
+      description: item.note || '',
       location: item.location,
       type: 'career'
     })) : []),

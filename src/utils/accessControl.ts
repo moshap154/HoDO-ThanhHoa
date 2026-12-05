@@ -1,4 +1,4 @@
-import type { ClanUnit, RoleId, MapLocationItem } from '../types/genealogy';
+import type { ClanUnit, RoleId, MapLocationItem, HallPlacementSlot, OfferingItem } from '../types/genealogy';
 
 export interface AccessControlMatrix {
   // View permissions
@@ -59,10 +59,10 @@ export function createAccessControlMatrix(
 }
 
 export function filterOfferingsByAccess(
-  offerings: any[],
+  offerings: OfferingItem[],
   accessControl: AccessControlMatrix,
   userVirtualPoints: number
-) {
+): OfferingItem[] {
   return offerings.filter(offering => {
     // Always show free offerings
     if (offering.isFreeOption) return true;
@@ -101,11 +101,11 @@ export function filterMapLocationsByAccess(
 }
 
 export function getVisiblePlacementSlots(
-  slots: any[],
+  slots: HallPlacementSlot[],
   accessControl: AccessControlMatrix,
   userUnitUid?: string,
   allUnits: ClanUnit[] = []
-) {
+): HallPlacementSlot[] {
   return slots.filter(slot => {
     // Always show basic hall access
     if (!accessControl.canAccessAncestralHall) {

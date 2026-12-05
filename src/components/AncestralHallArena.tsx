@@ -14,6 +14,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { VirtualShop } from './VirtualShop';
+import { FamilyTreeConnections } from './FamilyTreeConnections';
 import type {
   AutoOfferingRule,
   ClanEvent,
@@ -84,7 +86,7 @@ interface AncestralHallArenaProps {
   onCoupletClick?: (coupletId: string) => void;
 }
 
-type ArenaTab = 'catalog' | 'wallet' | 'auto';
+type ArenaTab = 'catalog' | 'connections' | 'wallet' | 'auto';
 type HallViewMode = 'grid_3d' | 'svg_hall';
 
 const CATEGORY_TABS: Array<{ id: 'all' | OfferingCategory; label: string }> = [
@@ -962,6 +964,15 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
 
         {/* RIGHT: 3-Tab Action Console (Vật phẩm / Ví / Tự động mua) */}
         <div className="lg:col-span-5 border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#141210] rounded-lg p-4 sm:p-5 flex flex-col gap-4">
+          {/* Virtual Points Notice */}
+          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+              <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                HỆ THỐNG ĐIỂM THÀNH TÂM ẢO - KHÔNG QUY ĐỔI TIỀN THẬT
+              </span>
+            </div>
+          </div>
           {/* Segmented Mode Tabs */}
           <div
             role="tablist"
@@ -1221,23 +1232,6 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
             </div>
           )}
 
-          {/* TAB 2: FAMILY TREE CONNECTIONS */}
-          {activeTab === 'connections' && (
-            <FamilyTreeConnections
-              slots={HALL_PLACEMENT_SLOTS}
-              userRole={activeRole}
-              userName={activeUserName}
-              userUnitUid={activeUnitUid}
-              allUnits={allUnits}
-              onSlotClick={(slotId) => {
-                setSelectedSlotId(slotId);
-                setInspectedSlotId(slotId);
-              }}
-              onUnitClick={(unitUid) => {
-                onInspectUnitProfile?.(unitUid);
-              }}
-            />
-          )}
 
           {/* TAB 3: MEMBER WALLET & HONEST TOP-UP */}
           {activeTab === 'wallet' && (

@@ -12,6 +12,7 @@ import {
   PackagePlus,
   Sparkles,
   Wallet,
+  X,
 } from 'lucide-react';
 import type {
   AutoOfferingRule,
@@ -33,6 +34,8 @@ import {
 import { AncestralHall3DView } from './AncestralHall3DView';
 import { OfferingSvgVisual } from './OfferingVisual';
 import { WalletAnalyticsChart } from './WalletAnalyticsChart';
+import { CoupletsDisplay } from './CoupletsDisplay';
+import { confirmedCouplets, pendingCouplets, draftCouplets } from '../data/coupletsData';
 
 export { OfferingSvgVisual };
 
@@ -74,6 +77,7 @@ interface AncestralHallArenaProps {
     forceReRun?: boolean
   ) => { processedCount: number; message: string };
   onInspectUnitProfile?: (unitUid: string) => void;
+  onCoupletClick?: (coupletId: string) => void;
 }
 
 type ArenaTab = 'catalog' | 'wallet' | 'auto';
@@ -122,6 +126,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   onSaveAutoOfferingRule,
   onRunAutoOfferingForCheckedEvents,
   onInspectUnitProfile,
+  onCoupletClick,
 }) => {
   const [activeTab, setActiveTab] = useState<ArenaTab>('catalog');
   const [hallViewMode, setHallViewMode] = useState<HallViewMode>('grid_3d');
@@ -140,6 +145,10 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
     type: 'success' | 'error' | 'info';
     text: string;
   } | null>(null);
+
+  // Couplets state
+  const [coupletsDisplayMode, setCoupletsDisplayMode] = useState<'svg' | 'detailed'>('svg');
+  const [expandedCouplet, setExpandedCouplet] = useState<string | null>(null);
 
   // Wallet top-up state
   const [bankTopUpAmount, setBankTopUpAmount] = useState<number>(500000);
@@ -348,6 +357,16 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
     }
   };
 
+  const handleCoupletClick = (coupletId: string) => {
+    setExpandedCouplet(expandedCouplet === coupletId ? null : coupletId);
+    onCoupletClick?.(coupletId);
+  };
+
+  const handleToggleCoupletsDisplay = () => {
+    setCoupletsDisplayMode(coupletsDisplayMode === 'svg' ? 'detailed' : 'svg');
+    setExpandedCouplet(null);
+  };
+
   const inspectedOfferings = offeringsBySlot.get(inspectedSlot.id) || [];
 
   return (
@@ -443,6 +462,20 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                 Toàn cảnh SVG Từ đường
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={handleToggleCoupletsDisplay}
+              className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap inline-flex items-center gap-1 ${
+                coupletsDisplayMode === 'detailed'
+                  ? 'bg-[#059669] text-white shadow-xs'
+                  : 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-700'
+              }`}
+              title="Chuyển đổi hiển thị câu đối"
+            >
+              <Info className="w-3 h-3" />
+              Câu đối {coupletsDisplayMode === 'detailed' ? '(Chi tiết)' : '(SVG)'}
+            </button>
 
             {purchasedInventory.length > 0 && (
               <span className="text-xs font-medium text-[#991B1B] dark:text-amber-300 font-mono-tabular">
@@ -556,15 +589,24 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                 strokeWidth="1.8"
               />
 
-              {/* Câu đối vertical boards */}
-              <rect x="190" y="92" width="22" height="145" rx="2" fill="#7F1D1D" stroke="#D97706" strokeWidth="1" />
-              <rect x="588" y="92" width="22" height="145" rx="2" fill="#7F1D1D" stroke="#D97706" strokeWidth="1" />
-              <text x="201" y="164" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="600" transform="rotate(-90 201 164)">
-                TỔ ĐỨC LƯU QUANG
-              </text>
-              <text x="599" y="164" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="600" transform="rotate(90 599 164)">
-                TÔN CÔNG KẾ THỪA
-              </text>
+              {/* Câu đối vertical boards - clickable */}
+              <g
+                className="cursor-pointer hover:opacity-80 transition-opacity"
+                onClick={handleToggleCoupletsDisplay}
+              >
+                <rect x="190" y="92" width="22" height="145" rx="2" fill="#7F1D1D" stroke="#D97706" strokeWidth="1" />
+                <rect x="588" y="92" width="22" height="145" rx="2" fill="#7F1D1D" stroke="#D97706" strokeWidth="1" />
+                <text x="201" y="164" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="600" transform="rotate(-90 201 164)">
+                  TỔ ĐỨC LƯU QUANG
+                </text>
+                <text x="599" y="164" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="600" transform="rotate(90 599 164)">
+                  TÔN CÔNG KẾ THỪA
+                </text>
+                {/* Click indicator */}
+                <circle cx="400" cy="115" r="3" fill="#FDE68A" opacity="0.8">
+                  <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite" />
+                </circle>
+              </g>
 
               {/* Thượng Tổ Altar Table (Đời -2) */}
               <rect
@@ -835,6 +877,29 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
             )}
           </div>
         </div>
+
+        {/* Couplets Display Section */}
+        {coupletsDisplayMode === 'detailed' && (
+          <div className="lg:col-span-7 bg-white dark:bg-stone-800 rounded-lg p-6 border border-stone-200 dark:border-stone-700">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-serif-display text-lg font-semibold text-stone-950 dark:text-stone-50">
+                Câu đối văn hóa Nhà thờ Tổ
+              </h3>
+              <button
+                onClick={() => setCoupletsDisplayMode('svg')}
+                className="p-2 hover:bg-stone-100 dark:hover:bg-stone-700 rounded-md transition-colors"
+                title="Quay lại hiển thị SVG"
+              >
+                <X className="w-4 h-4 text-stone-500" />
+              </button>
+            </div>
+            <CoupletsDisplay
+              couplets={[...confirmedCouplets, ...pendingCouplets, ...draftCouplets]}
+              onCoupletClick={handleCoupletClick}
+              showDetails={true}
+            />
+          </div>
+        )}
 
         {/* RIGHT: 3-Tab Action Console (Vật phẩm / Ví / Tự động mua) */}
         <div className="lg:col-span-5 border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#141210] rounded-lg p-4 sm:p-5 flex flex-col gap-4">

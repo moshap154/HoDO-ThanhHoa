@@ -81,6 +81,12 @@
 - ✅ Giai đoạn 4: Migrate state vào useProfileDrawer hook - HOÀN THÀNH
   - Tạo ProfileDrawerV2 sử dụng useProfileDrawer hook
   - Migration các editing state từ ProfileDrawer vào hook
+- ✅ Game: Hoàn thiện tương tác câu đối với label "CẦN TRƯỞNG TỘC XÁC NHẬN" - HOÀN THÀNH
+  - Tạo `src/data/coupletsData.ts` với cấu trúc dữ liệu câu đối
+  - Tạo `src/components/CoupletsDisplay.tsx` component hiển thị chi tiết
+  - Cập nhật `AncestralHallArena.tsx` với chế độ chuyển đổi SVG/chi tiết
+  - Thêm status badges và nhãn cảnh báo cho nội dung chưa xác nhận
+  - Tạo interaction cho câu đối có thể click và mở rộng chi tiết
 - Maintaining build stability throughout the process
 
 ---

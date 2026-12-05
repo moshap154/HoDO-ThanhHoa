@@ -38,8 +38,6 @@ import { OfferingSvgVisual } from './OfferingVisual';
 import { WalletAnalyticsChart } from './WalletAnalyticsChart';
 import { CoupletsDisplay } from './CoupletsDisplay';
 import { PaymentMockOverlay } from './PaymentMockOverlay';
-import { VirtualShop } from './VirtualShop';
-import { FamilyTreeConnections } from './FamilyTreeConnections';
 import { confirmedCouplets, pendingCouplets, draftCouplets } from '../data/coupletsData';
 import { createAccessControlMatrix, getVisiblePlacementSlots } from '../utils/accessControl';
 
@@ -51,6 +49,9 @@ interface AncestralHallArenaProps {
   tributes?: IncenseTribute[];
   events: ClanEvent[];
   activeUserName: string;
+  activeRole?: string;
+  activeUnitUid?: string;
+  allUnits?: any[];
   elderMode: boolean;
   reducedMotion: boolean;
   isOffline: boolean;
@@ -122,6 +123,9 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   tributes = [],
   events,
   activeUserName,
+  activeRole,
+  activeUnitUid,
+  allUnits,
   elderMode,
   reducedMotion,
   isOffline,
@@ -144,7 +148,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
 
   // Access control
   const accessControl = useMemo(() =>
-    createAccessControlMatrix(activeRole, activeUserName, activeUnitUid, allUnits),
+    createAccessControlMatrix(activeRole || 'member' as any, activeUserName, activeUnitUid || '', allUnits || []),
     [activeRole, activeUserName, activeUnitUid, allUnits]
   );
 
@@ -1023,35 +1027,35 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
 
           {/* TAB 1: VIRTUAL SHOP */}
           {activeTab === 'catalog' && (
-            <VirtualShop
-              offerings={OFFERING_CATALOG}
-              userVirtualPoints={wallet.virtualPointsBalance}
-              userVndBalance={wallet.vndPrepaidBalance}
-              userRole={activeRole}
-              userName={activeUserName}
-              userUnitUid={activeUnitUid}
-              allUnits={allUnits}
-              onSelectItem={handleSelectCatalogItem}
-              onBuyWithVirtualPoints={(itemId) => {
-                // Handle virtual points purchase
-                const item = OFFERING_CATALOG.find(i => i.id === itemId);
-                if (item && item.virtualMeritCost <= wallet.virtualPointsBalance) {
-                  setPaymentMethod('wallet_virtual');
-                  setSelectedItem(item);
-                  setActivePlacementSlot(eligibleSlots[0] || null);
-                }
-              }}
-              onBuyWithVnd={(itemId) => {
-                // Handle VND purchase (mock)
-                const item = OFFERING_CATALOG.find(i => i.id === itemId);
-                if (item) {
-                  setPaymentMethod('wallet_vnd');
-                  setSelectedItem(item);
-                  setActivePlacementSlot(eligibleSlots[0] || null);
-                }
-              }}
-            />
-          )}
+            <div className="space-y-4">
+              <VirtualShop
+                offerings={OFFERING_CATALOG}
+                userVirtualPoints={wallet.virtualPointsBalance}
+                userVndBalance={wallet.vndPrepaidBalance}
+                userRole={activeRole || 'member' as any}
+                userName={activeUserName}
+                userUnitUid={activeUnitUid || ''}
+                allUnits={allUnits || []}
+                onSelectItem={handleSelectCatalogItem}
+                onBuyWithVirtualPoints={(itemId) => {
+                  // Handle virtual points purchase
+                  const item = OFFERING_CATALOG.find(i => i.id === itemId);
+                  if (item && item.virtualMeritCost <= wallet.virtualPointsBalance) {
+                    setPaymentMethod('wallet_virtual');
+                    setSelectedItemId(item.id);
+                    setSelectedSlotId(eligibleSlots[0]?.id || selectedSlotId);
+                  }
+                }}
+                onBuyWithVnd={(itemId) => {
+                  // Handle VND purchase (mock)
+                  const item = OFFERING_CATALOG.find(i => i.id === itemId);
+                  if (item) {
+                    setPaymentMethod('wallet_vnd');
+                    setSelectedItemId(item.id);
+                    setSelectedSlotId(eligibleSlots[0]?.id || selectedSlotId);
+                  }
+                }}
+              />
 
               {/* Placement & Checkout Form */}
               <form

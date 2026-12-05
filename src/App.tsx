@@ -2839,6 +2839,9 @@ export function App() {
                 tributes={state.tributes}
                 events={state.events}
                 activeUserName={effectivePrefs.activeUserName}
+                activeRole={effectiveRole}
+                activeUnitUid={authSession.linkedUnitUid}
+                allUnits={scopedDataset.units}
                 elderMode={effectivePrefs.elderMode}
                 reducedMotion={effectivePrefs.reducedMotion}
                 isOffline={isOfflineEffective}

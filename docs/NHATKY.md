@@ -55,6 +55,10 @@
     - `src/components/profile/SettingsTab.tsx`: Privacy and notification settings
   - **Tạo ProfileTabContainer** (Giai đoạn 3):
     - `src/components/profile/ProfileTabContainer.tsx`: Main container that renders active tab components
+  - **Migration state vào useProfileDrawer hook** (Giai đoạn 4):
+    - Mở rộng `useProfileDrawer.ts` với identity, bio, media và provenance form states
+    - Tạo `ProfileDrawerV2.tsx` sử dụng hook cho state management
+    - Giữ nguyên các props handlers từ component gốc
   - **Cập nhật** `docs/NHATKY.md`: Update với tiến độ phiên mới
 
 #### 5. Kết quả kiểm thử: ĐẠT (phạm vi current changes)
@@ -64,6 +68,8 @@
 - Manual test: ĐẠT — Components render correctly, no runtime errors
 - New hooks verification: ĐẐT — useAppProvider, useProfileDrawer, useLocalStorage all compile and import correctly
 - Profile tab components verification: ĐẠT — All 6 tab components compile with proper TypeScript and React patterns
+- ProfileDrawerV2 verification: ĐẠT — Component compiles and integrates with useProfileDrawer hook
+- Hook migration verification: ĐẠT — State successfully migrated from ProfileDrawer to useProfileDrawer hook
 
 #### 6. CẦN BẠN DUYỆT / CẦN BẠN CUNG CẤP
 - Không có yêu cầu quyết định mới - công việc đang tiến hành theo kế hoạch incremental đã được duyệt
@@ -72,7 +78,9 @@
 #### 7. Dự kiến ngày mai
 - ✅ Giai đoạn 2: Tạo Profile tab components riêng biệt (IdentityTab, BioTab, etc.) - HOÀN THÀNH
 - ✅ Giai đoạn 3: Tạo và tích hợp ProfileTabContainer - HOÀN THÀNH
-- Giai đoạn 4: Migrate state từ ProfileDrawer.tsx vào useProfileDrawer hook từng bước
+- ✅ Giai đoạn 4: Migrate state vào useProfileDrawer hook - HOÀN THÀNH
+  - Tạo ProfileDrawerV2 sử dụng useProfileDrawer hook
+  - Migration các editing state từ ProfileDrawer vào hook
 - Maintaining build stability throughout the process
 
 ---

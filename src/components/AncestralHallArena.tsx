@@ -36,7 +36,10 @@ import { OfferingSvgVisual } from './OfferingVisual';
 import { WalletAnalyticsChart } from './WalletAnalyticsChart';
 import { CoupletsDisplay } from './CoupletsDisplay';
 import { PaymentMockOverlay } from './PaymentMockOverlay';
+import { VirtualShop } from './VirtualShop';
+import { FamilyTreeConnections } from './FamilyTreeConnections';
 import { confirmedCouplets, pendingCouplets, draftCouplets } from '../data/coupletsData';
+import { createAccessControlMatrix, getVisiblePlacementSlots } from '../utils/accessControl';
 
 export { OfferingSvgVisual };
 
@@ -137,6 +140,12 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   const [inspectedSlotId, setInspectedSlotId] = useState<string>(HALL_PLACEMENT_SLOTS[0].id);
   const [activeInventoryId, setActiveInventoryId] = useState<string | null>(null);
 
+  // Access control
+  const accessControl = useMemo(() =>
+    createAccessControlMatrix(activeRole, activeUserName, activeUnitUid, allUnits),
+    [activeRole, activeUserName, activeUnitUid, allUnits]
+  );
+
   // Checkout state
   const [paymentMethod, setPaymentMethod] = useState<OfferingPaymentMethod>('free_ritual');
   const [dedicationNote, setDedicationNote] = useState('');
@@ -169,8 +178,13 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   );
 
   const eligibleSlots = useMemo(
-    () => getEligibleSlotsForItem(selectedItem, HALL_PLACEMENT_SLOTS),
-    [selectedItem]
+    () => getVisiblePlacementSlots(
+      getEligibleSlotsForItem(selectedItem, HALL_PLACEMENT_SLOTS),
+      accessControl,
+      activeUnitUid,
+      allUnits
+    ),
+    [selectedItem, accessControl, activeUnitUid, allUnits]
   );
 
   const activePlacementSlot = useMemo(() => {
@@ -408,6 +422,29 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
           <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
             Chọn nhang, hoa, đèn hoặc lễ vật đặt lên đúng tọa độ chỉ định trên sơ đồ Từ đường. Hỗ trợ Công đức ảo, Ví VNĐ nạp trước, tự động mua theo sự kiện đã đánh dấu và chuyển khoản đối soát.
           </p>
+
+          {/* Virtual Points Notice */}
+          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+            <div className="flex items-start gap-2">
+              <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-white text-xs font-bold">ĐP</span>
+              </div>
+              <div>
+                <p className="font-medium text-blue-800 dark:text-blue-200 mb-1">
+                  HỆ THỐNG ĐIỂM THÀNH TÂM ẢO
+                </p>
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  • Điểm ảo chỉ dùng để mua vật phẩm trong game, không có giá trị thật và không quy đổi tiền mặt
+                </p>
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                 • Liên kết cây gia phả và bản đồ chỉ hiển thị với quyền truy cập đã xác định
+                </p>
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  • Tài khoản quản trị có thể sử dụng VNĐ cho mục đích kiểm thử
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Clean Unboxed KPI Strip (Tabular Numerals, Zero-Pill) */}
@@ -933,6 +970,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
           >
             {[
               { id: 'catalog', label: 'Vật phẩm' },
+              { id: 'connections', label: 'Liên hệ' },
               { id: 'wallet', label: 'Ví & Nạp' },
               { id: 'auto', label: 'Mua tự động' },
             ].map((t) => (
@@ -972,78 +1010,37 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
             </div>
           )}
 
-          {/* TAB 1: OFFERING CATALOG & PLACEMENT */}
+          {/* TAB 1: VIRTUAL SHOP */}
           {activeTab === 'catalog' && (
-            <div className="space-y-4 flex-1 flex flex-col">
-              {/* Category Filter */}
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_TABS.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategoryFilter(cat.id)}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded border whitespace-nowrap shrink-0 transition-colors ${
-                      categoryFilter === cat.id
-                        ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-950'
-                        : 'border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Item Catalog List */}
-              <div className="max-h-[270px] overflow-y-auto space-y-2 pr-1">
-                {filteredCatalog.map((item) => {
-                  const isSelected = item.id === selectedItem.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-testid={`offering-card-${item.id}`}
-                      onClick={() => handleSelectCatalogItem(item)}
-                      className={`w-full text-left p-2.5 rounded-md border flex items-start gap-3 transition-colors ${
-                        isSelected
-                          ? 'border-[#991B1B] dark:border-red-400 bg-white dark:bg-stone-900 ring-1 ring-[#991B1B]/30'
-                          : 'border-stone-200 dark:border-stone-800 bg-white/75 dark:bg-stone-900/60 hover:border-stone-400'
-                      }`}
-                    >
-                      <div className="shrink-0 p-1.5 rounded border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#141210]">
-                        <OfferingSvgVisual
-                          kind={item.visualKind}
-                          size={34}
-                          reducedMotion={reducedMotion}
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-semibold text-stone-950 dark:text-stone-50">
-                            {item.name}
-                          </span>
-                          <span className="text-xs font-mono-tabular font-semibold text-[#991B1B] dark:text-amber-300 whitespace-nowrap shrink-0">
-                            {item.isFreeOption
-                              ? 'Miễn phí'
-                              : `${item.realValueVnd.toLocaleString('vi-VN')} đ`}
-                          </span>
-                        </div>
-                        <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 line-clamp-2">
-                          {item.shortDesc}
-                        </p>
-                        <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 font-mono-tabular">
-                          {CATEGORY_LABEL_MAP[item.category]}
-                          {' · '}
-                          {item.isFreeOption
-                            ? '0 điểm'
-                            : `${item.virtualMeritCost} điểm ảo`}
-                          {' · '}
-                          Bày {item.durationHours}h
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+            <VirtualShop
+              offerings={OFFERING_CATALOG}
+              userVirtualPoints={wallet.virtualPointsBalance}
+              userVndBalance={wallet.vndPrepaidBalance}
+              userRole={activeRole}
+              userName={activeUserName}
+              userUnitUid={activeUnitUid}
+              allUnits={allUnits}
+              onSelectItem={handleSelectCatalogItem}
+              onBuyWithVirtualPoints={(itemId) => {
+                // Handle virtual points purchase
+                const item = OFFERING_CATALOG.find(i => i.id === itemId);
+                if (item && item.virtualMeritCost <= wallet.virtualPointsBalance) {
+                  setPaymentMethod('wallet_virtual');
+                  setSelectedItem(item);
+                  setActivePlacementSlot(eligibleSlots[0] || null);
+                }
+              }}
+              onBuyWithVnd={(itemId) => {
+                // Handle VND purchase (mock)
+                const item = OFFERING_CATALOG.find(i => i.id === itemId);
+                if (item) {
+                  setPaymentMethod('wallet_vnd');
+                  setSelectedItem(item);
+                  setActivePlacementSlot(eligibleSlots[0] || null);
+                }
+              }}
+            />
+          )}
 
               {/* Placement & Checkout Form */}
               <form
@@ -1086,7 +1083,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                         <span>Miễn phí tâm linh (0 đ) — Đặt ngay lên ban thờ</span>
                       </label>
                     )}
-                    {selectedItem.virtualMeritCost > 0 && (
+                    {accessControl.canBuyWithVirtualPoints && selectedItem.virtualMeritCost > 0 && (
                       <label className="flex items-center justify-between gap-2 p-2 rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 cursor-pointer">
                         <span className="flex items-center gap-2">
                           <input
@@ -1103,7 +1100,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                         </span>
                       </label>
                     )}
-                    {selectedItem.realValueVnd > 0 && (
+                    {accessControl.canBuyWithVnd && selectedItem.realValueVnd > 0 && (
                       <>
                         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 mb-3">
                           <div className="flex items-center gap-2 mb-2">
@@ -1224,7 +1221,25 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
             </div>
           )}
 
-          {/* TAB 2: MEMBER WALLET & HONEST TOP-UP */}
+          {/* TAB 2: FAMILY TREE CONNECTIONS */}
+          {activeTab === 'connections' && (
+            <FamilyTreeConnections
+              slots={HALL_PLACEMENT_SLOTS}
+              userRole={activeRole}
+              userName={activeUserName}
+              userUnitUid={activeUnitUid}
+              allUnits={allUnits}
+              onSlotClick={(slotId) => {
+                setSelectedSlotId(slotId);
+                setInspectedSlotId(slotId);
+              }}
+              onUnitClick={(unitUid) => {
+                onInspectUnitProfile?.(unitUid);
+              }}
+            />
+          )}
+
+          {/* TAB 3: MEMBER WALLET & HONEST TOP-UP */}
           {activeTab === 'wallet' && (
             <div className="space-y-4 flex-1 flex flex-col text-xs sm:text-sm">
               <div className="border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 rounded-md p-3.5 space-y-2">

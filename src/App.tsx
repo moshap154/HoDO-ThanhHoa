@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { Header, type NavTab } from './components/Header';
+import { SkipToContent } from './components/ui/Accessibility';
 import { WorkspaceToolbar } from './components/WorkspaceToolbar';
 import { DashboardPage } from './components/DashboardPage';
 import { TreeExplorer } from './components/TreeExplorer';
@@ -2686,6 +2687,8 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF9F5] dark:bg-[#141210] text-[#1C1917] dark:text-[#F5F5F4] transition-colors">
+      <SkipToContent />
+      <div id="main-content" tabIndex={-1}>
       <div id="app-workspace-shell" className="min-h-screen flex flex-col">
         <Header
           activeTab={activeTab}
@@ -3057,6 +3060,7 @@ export function App() {
         onClose={() => setActiveConflictItem(null)}
         onResolve={handleResolveConflict}
       />
+      </div>
     </div>
   );
 }

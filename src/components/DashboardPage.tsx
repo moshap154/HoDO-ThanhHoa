@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useBreakpoint, useViewportSize } from '../hooks/useResponsive';
 import {
   AlertTriangle,
   ArrowDown,
@@ -266,6 +267,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [configSaveStatus, setConfigSaveStatus] = useState<string>('');
   const [migratingFirestore, setMigratingFirestore] = useState(false);
 
+  // Responsive hooks
+  const breakpoint = useBreakpoint();
+  const { width } = useViewportSize();
+
   // User Role management state
   const [userDirectory, setUserDirectory] = useState<UserRoleDirectoryEntry[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -431,7 +436,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </button>
             </div>
 
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <dl className={`grid ${getGridCols()} gap-4`}>
               <div className="p-3 rounded-md bg-[#F3EFE6]/60 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
                 <dt className="text-xs text-stone-500 dark:text-stone-400">Tổng cụm gia đình</dt>
                 <dd className="text-2xl font-semibold font-mono-tabular text-stone-950 dark:text-stone-50 mt-0.5">
@@ -487,7 +492,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs`}>
               {[
                 {
                   tier: 'P0 — Bắt buộc thiết yếu',
@@ -560,7 +565,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
 
             {linkedUnit && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs`}>
                 <div className="p-3.5 rounded-md bg-[#F3EFE6]/60 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-1.5">
                   <div className="text-stone-500 uppercase tracking-wider text-[11px]">Thành viên chính</div>
                   <div className="text-base font-semibold text-stone-950 dark:text-stone-50">
@@ -1451,8 +1456,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
   };
 
+  // Responsive layout utilities
+  const getGridCols = () => {
+    if (width < 640) return 'grid-cols-1';
+    if (width < 1024) return 'grid-cols-2';
+    if (width < 1280) return 'grid-cols-3';
+    return 'grid-cols-4';
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" role="main">
+      {/* Responsive sidebar toggle for mobile */}
+      {breakpoint === 'xs' && (
+        <div className="sticky top-16 z-20 bg-[#FBF9F5] dark:bg-[#141210] border-b border-stone-200 dark:border-stone-800 p-3">
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {['dashboard', 'tree', 'directory', 'ancestral_hall', 'rituals', 'proposals', 'heritage', 'settings'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => onJumpToTab(tab as any)}
+                className="px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap"
+              >
+                {UI_LABELS[language].nav[tab as any]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Top Role & Mode Overview Banner */}
       <section className="border border-stone-200 dark:border-stone-800 bg-[#F3EFE6]/60 dark:bg-[#1E1B18] rounded-lg p-5 sm:p-7 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

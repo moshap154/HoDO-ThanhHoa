@@ -1,3 +1,5 @@
+import React from 'react';
+
 // Performance optimization utilities for the application
 
 export interface PerformanceMetrics {
@@ -91,7 +93,7 @@ export function useVirtualList<T>({
   itemHeight,
   containerHeight,
   overscan = 5
-}: VirtualListOptions<T>) => {
+}: VirtualListOptions<T>) {
   const startIndex = Math.max(0, Math.floor(containerHeight / itemHeight) - overscan);
   const endIndex = Math.min(
     items.length - 1,

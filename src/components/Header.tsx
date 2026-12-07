@@ -2,6 +2,7 @@ import React from 'react';
 import { Menu, X } from 'lucide-react';
 import type { AppLanguage } from '../types/genealogy';
 import { UI_LABELS } from '../utils/p0p1p2AndDashboard';
+import { SkipToContent } from './ui/Accessibility';
 
 export type NavTab =
   | 'dashboard'
@@ -46,8 +47,13 @@ export const Header: React.FC<HeaderProps> = ({
   const labels = UI_LABELS[language];
 
   return (
-    <header className="no-print sticky top-0 z-30 bg-[#FBF9F5]/95 dark:bg-[#141210]/95 backdrop-blur-sm border-b border-stone-200 dark:border-stone-800">
-      <div className="max-w-[1400px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
+    <>
+      <SkipToContent />
+      <header className="no-print sticky top-0 z-30 bg-[#FBF9F5]/95 dark:bg-[#141210]/95 backdrop-blur-sm border-b border-stone-200 dark:border-stone-800">
+        <div
+          className="max-w-[1400px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3"
+          role="banner"
+        >
         {/* Zone 1: Brand Wordmark -> jumps to Dashboard */}
         <button
           type="button"
@@ -142,5 +148,6 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
       )}
     </header>
+    </>
   );
 };

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Proposal Center</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .proposal-item {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            background: white;
+        }
+        .pending {
+            border-left: 4px solid #f59e0b;
+        }
+        .approved {
+            border-left: 4px solid #10b981;
+        }
+        .rejected {
+            border-left: 4px solid #ef4444;
+        }
+        .needs_info {
+            border-left: 4px solid #3b82f6;
+        }
+        .btn {
+            padding: 8px 16px;
+            margin: 4px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-approve {
+            background: #10b981;
+            color: white;
+        }
+        .btn-reject {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-info {
+            background: #3b82f6;
+            color: white;
+        }
+        .status-bar {
+            padding: 10px;
+            margin: 10px 0;
+            background: #f3f4f6;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Test Proposal Center</h1>
+        <p>This is a simplified test interface for proposal functionality.</p>
+
+        <div class="status-bar">
+            <strong>Current Status:</strong> <span id="status">Ready to test</span>
+        </div>
+
+        <h2>Sample Proposals</h2>
+        <div id="proposal-list">
+            <!-- Proposals will be loaded here -->
+        </div>
+
+        <button class="btn btn-approve" onclick="testApprove()">Test Approve</button>
+        <button class="btn btn-reject" onclick="testReject()">Test Reject</button>
+        <button class="btn btn-info" onclick="testNeedsInfo()">Test Needs Info</button>
+    </div>
+
+    <script>
+        // Sample proposal data
+        const sampleProposals = [
+            {
+                id: 'prop_1',
+                type: 'edit_profile',
+                targetDisplayName: 'Nguyễn Văn A',
+                submittedBy: 'Test User',
+                submittedAt: '2026-12-07T09:15:00Z',
+                status: 'pending',
+                branchId: 'main'
+            },
+            {
+                id: 'prop_2',
+                type: 'add_member',
+                targetDisplayName: 'Thêm thành viên mới',
+                submittedBy: 'Another User',
+                submittedAt: '2026-12-06T10:30:00Z',
+                status: 'approved',
+                branchId: 'main'
+            },
+            {
+                id: 'prop_3',
+                type: 'update_location',
+                targetDisplayName: 'Nguyễn Văn B',
+                submittedBy: 'Test User',
+                submittedAt: '2026-12-05T14:45:00Z',
+                status: 'needs_info',
+                branchId: 'main'
+            }
+        ];
+
+        function renderProposals() {
+            const container = document.getElementById('proposal-list');
+            container.innerHTML = '';
+
+            sampleProposals.forEach(proposal => {
+                const div = document.createElement('div');
+                div.className = `proposal-item ${proposal.status}`;
+
+                const labels = {
+                    pending: 'Chờ duyệt',
+                    approved: 'Đã phê duyệt',
+                    rejected: 'Từ chối',
+                    needs_info: 'Cần bổ sung'
+                };
+
+                div.innerHTML = `
+                    <h3>${proposal.targetDisplayName}</h3>
+                    <p><strong>Loại:</strong> ${proposal.type}</p>
+                    <p><strong>Người đề xuất:</strong> ${proposal.submittedBy}</p>
+                    <p><strong>Thời gian:</strong> ${new Date(proposal.submittedAt).toLocaleString('vi-VN')}</p>
+                    <p><strong>Trạng thái:</strong> <span class="status-${proposal.status}">${labels[proposal.status]}</span></p>
+                    <div>
+                        <button class="btn btn-approve" onclick="updateProposal('${proposal.id}', 'approved')">Phê duyệt</button>
+                        <button class="btn btn-reject" onclick="updateProposal('${proposal.id}', 'rejected')">Từ chối</button>
+                        <button class="btn btn-info" onclick="updateProposal('${proposal.id}', 'needs_info')">Yêu cầu bổ sung</button>
+                    </div>
+                `;
+
+                container.appendChild(div);
+            });
+        }
+
+        function updateProposal(id, newStatus) {
+            const proposal = sampleProposals.find(p => p.id === id);
+            if (proposal) {
+                proposal.status = newStatus;
+                document.getElementById('status').textContent = `Đã cập nhật proposal ${id} thành ${newStatus}`;
+                renderProposals();
+                console.log(`Proposal ${id} updated to ${newStatus}`);
+            }
+        }
+
+        function testApprove() {
+            updateProposal('prop_1', 'approved');
+        }
+
+        function testReject() {
+            updateProposal('prop_1', 'rejected');
+        }
+
+        function testNeedsInfo() {
+            updateProposal('prop_1', 'needs_info');
+        }
+
+        // Initial render
+        renderProposals();
+    </script>
+</body>
+</html>

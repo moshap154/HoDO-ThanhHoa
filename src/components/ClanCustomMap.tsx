@@ -40,9 +40,9 @@ import type {
   MapNavigationState
 } from '../types/unifiedMap';
 import {
-  createUnifiedMapUtils,
   searchUnifiedLocations,
-  clanUnitToMemberLocation
+  clanUnitToMemberLocation,
+  createUnifiedAccessMatrix
 } from '../utils/unifiedMapUtils';
 import {
   buildClanMapDataset,
@@ -193,13 +193,10 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
   setMapZoom,
   setMapPan,
 }) => {
-  // Initialize unified utilities
-  const utils = createUnifiedMapUtils();
-
   // Create unified access matrix
   const unifiedMatrix = useMemo(() =>
-    utils.createUnifiedAccessMatrix(activeRole, activeUnitUid || '', [], activeBranchScope),
-    [activeRole, activeUnitUid, activeBranchScope, utils]
+    createUnifiedAccessMatrix(activeRole, activeUnitUid || '', [], activeBranchScope),
+    [activeRole, activeUnitUid, activeBranchScope]
   );
 
   // Convert units to unified locations

@@ -18,7 +18,15 @@
   - Mock utilities created for testing React hooks
   - All tests passing (13/13)
   - TypeScript compilation successful
-- [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao diện tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
+- [x] P2 Virtual Shop Implementation - HOÀN THÀNH (2026-12-08)
+  - Created VirtualShop component with mock payment system using virtual currency
+  - Implemented 10 traditional Vietnamese items across 5 categories (incense, offerings, memorial, education, cultural)
+  - Added transaction management with virtual balance tracking
+  - Created shopping cart with quantity management and purchase flow
+  - Implemented search/filter functionality and category browsing
+  - Added contribution-based virtual currency earning system
+  - All functionality uses virtual currency only, no real payment processing
+- [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao界面 tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
 - [ ] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định.
 - [ ] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck.
 

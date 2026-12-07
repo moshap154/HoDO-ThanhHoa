@@ -6,6 +6,8 @@ import { RelativesTab } from './RelativesTab';
 import { LegacyTab } from './LegacyTab';
 import { MediaTab } from './MediaTab';
 import { SettingsTab } from './SettingsTab';
+import { MemberLocationMap } from '../map/MemberLocationMap';
+import { createMapAccessControlMatrix } from '../../utils/mapMember';
 
 interface ProfileTabContainerProps {
   unit: ClanUnit;
@@ -14,7 +16,7 @@ interface ProfileTabContainerProps {
   activeRole: RoleId;
   activeUserName: string;
   activeBranchScope?: string;
-  activeTab: 'identity' | 'bio' | 'relatives' | 'legacy' | 'media' | 'settings';
+  activeTab: 'identity' | 'bio' | 'relatives' | 'legacy' | 'media' | 'locations' | 'settings';
   isEditing?: boolean;
   hasUnsavedChanges?: boolean;
   onStartEdit?: () => void;
@@ -42,6 +44,13 @@ export function ProfileTabContainer({
   onSelectAsset,
   onSelectMedia,
 }: ProfileTabContainerProps) {
+  // Create access control matrix for map features
+  const mapAccessControl = createMapAccessControlMatrix(
+    activeRole,
+    unit.uid,
+    // In real implementation, get family UIDs from unit or context
+  );
+
   // Render the active tab component
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -104,6 +113,36 @@ export function ProfileTabContainer({
             activeRole={activeRole}
             activeUserName={activeUserName}
             onSelectMedia={onSelectMedia}
+          />
+        );
+
+      case 'locations':
+        return (
+          <MemberLocationMap
+            member={{
+              uid: unit.uid,
+              paperId: unit.id,
+              name: unit.husband.name,
+              generation: unit.generation,
+              generationLabel: unit.generationLabel,
+              branchId: unit.branchId,
+              branchName: unit.branchName,
+              gender: unit.gender || 'unknown',
+              deceased: unit.deceased,
+              locations: [], // In real implementation, get from props or API
+              primaryLocation: undefined,
+              privacy: {
+                residence: unit.residencePrivacy || 'public',
+                contact: 'public',
+                locationSharing: unit.residencePrivacy || 'public',
+                dataStatus: unit.dataStatus || 'uncollected',
+              },
+              lastUpdated: new Date().toISOString(),
+              updatedBy: 'system',
+            }}
+            userMatrix={mapAccessControl}
+            userUid={unit.uid}
+            userRole={activeRole}
           />
         );
 

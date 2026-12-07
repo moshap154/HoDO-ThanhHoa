@@ -177,6 +177,7 @@ export type RoleId =
   | 'guest';
 
 export interface SpouseEntry {
+  uid: string;
   order: number;
   title: string;
   name: string;

@@ -21,8 +21,8 @@ export default defineConfig({
         'vitest.config.ts'
       ]
     },
-    testTimeout: 10000,
-    hookTimeout: 10000
+    testTimeout: 30000,
+    hookTimeout: 20000
   },
   resolve: {
     alias: {

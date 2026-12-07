@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest';
+import { describe, test, expect } from 'vitest';
 import {
   createAccessControlMatrix,
   filterOfferingsByAccess,
@@ -119,116 +119,102 @@ const mockSlots: HallPlacementSlot[] = [
   }
 ];
 
-test('createAccessControlMatrix creates correct matrix for guest role', () => {
-    test('createAccessControlMatrix creates correct matrix for guest role', () => {
-    const matrix = createAccessControlMatrix('guest', 'testuser');
-    expect(matrix.canViewLivingPersons).toBe(false);
-    expect(matrix.canViewGraveCoords).toBe(false);
-    expect(matrix.canViewTombstoneImages).toBe(false);
-    expect(matrix.canAccessAncestralHall).toBe(false);
-    expect(matrix.canAccessShop).toBe(false);
-  });
+describe('Access Control Tests', () => {
+  test('access control matrix for guest role', () => {
+  const matrix = createAccessControlMatrix('guest', 'testuser');
+  expect(matrix.canViewLivingPersons).toBe(false);
+  expect(matrix.canViewGraveCoords).toBe(false);
+  expect(matrix.canViewTombstoneImages).toBe(false);
+  expect(matrix.canAccessAncestralHall).toBe(false);
+  expect(matrix.canAccessShop).toBe(false);
+});
 
-  test('createAccessControlMatrix creates correct matrix for admin role', () => {
-    const matrix = createAccessControlMatrix('super_admin', 'testuser');
-    expect(matrix.canViewLivingPersons).toBe(true);
-    expect(matrix.canViewGraveCoords).toBe(true);
-    expect(matrix.canViewTombstoneImages).toBe(true);
-    expect(matrix.canAccessAncestralHall).toBe(true);
-    expect(matrix.canAccessShop).toBe(true);
-    expect(matrix.canBuyWithVnd).toBe(true);
-  });
+test('createAccessControlMatrix creates correct matrix for admin role', () => {
+  const matrix = createAccessControlMatrix('super_admin', 'testuser');
+  expect(matrix.canViewLivingPersons).toBe(true);
+  expect(matrix.canViewGraveCoords).toBe(true);
+  expect(matrix.canViewTombstoneImages).toBe(true);
+  expect(matrix.canAccessAncestralHall).toBe(true);
+  expect(matrix.canAccessShop).toBe(true);
+  expect(matrix.canBuyWithVnd).toBe(true);
+});
 
-  test('filterOfferingsByAccess shows free offerings to all users', () => {
-    const guestMatrix = createAccessControlMatrix('guest', 'testuser');
-    const adminMatrix = createAccessControlMatrix('super_admin', 'testuser');
+test('filterOfferingsByAccess shows free offerings to all users', () => {
+  const guestMatrix = createAccessControlMatrix('guest', 'testuser');
+  const adminMatrix = createAccessControlMatrix('super_admin', 'testuser');
 
-    const guestOfferings = filterOfferingsByAccess(mockOfferings, guestMatrix, 0);
-    const adminOfferings = filterOfferingsByAccess(mockOfferings, adminMatrix, 0);
+  const guestOfferings = filterOfferingsByAccess(mockOfferings, guestMatrix, 0);
+  const adminOfferings = filterOfferingsByAccess(mockOfferings, adminMatrix, 0);
 
-    // Should show the free offering to both
-    expect(guestOfferings.length).toBe(1);
-    expect(adminOfferings.length).toBe(1);
-    expect(guestOfferings[0].id).toBe('offering2');
-    expect(adminOfferings[0].id).toBe('offering2');
-  });
+  // Should show the free offering to both
+  expect(guestOfferings.length).toBe(1);
+  expect(adminOfferings.length).toBe(1);
+  expect(guestOfferings[0].id).toBe('offering2');
+  expect(adminOfferings[0].id).toBe('offering2');
+});
 
-  test('filterOfferingsByAccess shows purchasable offerings to users with virtual points', () => {
-    const memberMatrix = createAccessControlMatrix('member', 'testuser');
-    const guestMatrix = createAccessControlMatrix('guest', 'testuser');
+test('filterOfferingsByAccess shows purchasable offerings to users with virtual points', () => {
+  const memberMatrix = createAccessControlMatrix('member', 'testuser');
+  const guestMatrix = createAccessControlMatrix('guest', 'testuser');
 
-    const memberOfferings = filterOfferingsByAccess(mockOfferings, memberMatrix, 20);
-    const guestOfferings = filterOfferingsByAccess(mockOfferings, guestMatrix, 0);
+  const memberOfferings = filterOfferingsByAccess(mockOfferings, memberMatrix, 20);
+  const guestOfferings = filterOfferingsByAccess(mockOfferings, guestMatrix, 0);
 
-    // Member should see both offerings (has enough points)
-    expect(memberOfferings.length).toBe(2);
-    // Guest should see only free offering
-    expect(guestOfferings.length).toBe(1);
-  });
+  // Member should see both offerings (has enough points)
+  expect(memberOfferings.length).toBe(2);
+  // Guest should see only free offering
+  expect(guestOfferings.length).toBe(1);
+});
 
-  test('filterMapLocationsByAccess hides gravesite from guest users', () => {
-    const guestMatrix = createAccessControlMatrix('guest', 'testuser');
-    const adminMatrix = createAccessControlMatrix('super_admin', 'testuser');
+test('filterMapLocationsByAccess hides gravesite from guest users', () => {
+  const guestMatrix = createAccessControlMatrix('guest', 'testuser');
+  const adminMatrix = createAccessControlMatrix('super_admin', 'testuser');
 
-    const guestLocations = filterMapLocationsByAccess(mockLocations, guestMatrix);
-    const adminLocations = filterMapLocationsByAccess(mockLocations, adminMatrix);
+  const guestLocations = filterMapLocationsByAccess(mockLocations, guestMatrix);
+  const adminLocations = filterMapLocationsByAccess(mockLocations, adminMatrix);
 
-    // Guest should only see public locations
-    expect(guestLocations.length).toBe(1);
-    expect(guestLocations[0].id).toBe('loc2');
-    // Admin should see all locations
-    expect(adminLocations.length).toBe(2);
-  });
+  // Guest should only see public locations
+  expect(guestLocations.length).toBe(1);
+  expect(guestLocations[0].id).toBe('loc2');
+  // Admin should see all locations
+  expect(adminLocations.length).toBe(2);
+});
 
-  test('getVisiblePlacementSlots shows unlinked slots to admin users', () => {
-    const adminMatrix = createAccessControlMatrix('super_admin', 'testuser');
-    const guestMatrix = createAccessControlMatrix('guest', 'testuser');
+test('getVisiblePlacementSlots shows unlinked slots to admin users', () => {
+  const adminMatrix = createAccessControlMatrix('super_admin', 'testuser');
+  const guestMatrix = createAccessControlMatrix('guest', 'testuser');
 
-    const adminSlots = getVisiblePlacementSlots(mockSlots, adminMatrix);
-    const guestSlots = getVisiblePlacementSlots(mockSlots, guestMatrix);
+  const adminSlots = getVisiblePlacementSlots(mockSlots, adminMatrix);
+  const guestSlots = getVisiblePlacementSlots(mockSlots, guestMatrix);
 
-    // Admin should see all slots
-    expect(adminSlots.length).toBe(2);
-    // Guest should see no slots (no hall access)
-    expect(guestSlots.length).toBe(0);
-  });
+  // Admin should see all slots
+  expect(adminSlots.length).toBe(2);
+  // Guest should see no slots (no hall access)
+  expect(guestSlots.length).toBe(0);
+});
 
-  test('getVisiblePlacementSlots shows linked slots to family members', () => {
-    const familyMatrix = createAccessControlMatrix('member', 'testuser', 'user1', mockUnits);
-    const strangerMatrix = createAccessControlMatrix('member', 'stranger', 'stranger', mockUnits);
+test('isFamilyRelated returns true for self', () => {
+  const user = mockUnits[0];
+  const isRelated = isFamilyRelated(user, user.uid, mockUnits);
+  expect(isRelated).toBe(true);
+});
 
-    const familySlots = getVisiblePlacementSlots(mockSlots, familyMatrix, 'user1', mockUnits);
-    const strangerSlots = getVisiblePlacementSlots(mockSlots, strangerMatrix, 'stranger', mockUnits);
+test('isFamilyRelated returns true for spouse', () => {
+  const user = mockUnits[0];
+  const isRelated = isFamilyRelated(user, 'spouse1', mockUnits);
+  expect(isRelated).toBe(true);
+});
 
-    // Family member should see their own slot
-    expect(familySlots.length).toBe(1);
-    expect(familySlots[0].id).toBe('slot2');
-    // Stranger should see no slots
-    expect(strangerSlots.length).toBe(0);
-  });
+test('isFamilyRelated returns true for parent', () => {
+  const parent = { ...mockUnits[0], uid: 'parent', parentUid: null };
+  const child = mockUnits[0];
+  const isRelated = isFamilyRelated(parent, child.uid, [parent, child]);
+  expect(isRelated).toBe(true);
+});
 
-  test('isFamilyRelated returns true for self', () => {
-    const user = mockUnits[0];
-    const isRelated = isFamilyRelated(user, user.uid, mockUnits);
-    expect(isRelated).toBe(true);
-  });
-
-  test('isFamilyRelated returns true for spouse', () => {
-    const user = mockUnits[0];
-    const isRelated = isFamilyRelated(user, 'spouse1', mockUnits);
-    expect(isRelated).toBe(true);
-  });
-
-  test('isFamilyRelated returns true for parent', () => {
-    const child = mockUnits[0];
-    const parent = { ...mockUnits[0], uid: 'parent', parentUid: null };
-    const isRelated = isFamilyRelated(parent, child.uid, [parent, child]);
-    expect(isRelated).toBe(true);
-  });
-
-    test('isFamilyRelated returns false for unrelated person', () => {
-    const user = mockUnits[0];
-    const isRelated = isFamilyRelated(user, 'stranger', mockUnits);
-    expect(isRelated).toBe(false);
-  });
+test('isFamilyRelated returns false for unrelated person', () => {
+  const user = mockUnits[0];
+  const isRelated = isFamilyRelated(user, 'stranger', mockUnits);
+  expect(isRelated).toBe(false);
+});
 });

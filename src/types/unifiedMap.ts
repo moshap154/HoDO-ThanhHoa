@@ -1,7 +1,7 @@
 // Unified Map Types - Bridge between MemberLocationMap and ClanCustomMap
 
 import type { ClanUnit } from './genealogy';
-import type { MapLocationItem } from './mapMember';
+import type { MapLocationItem } from './genealogy';
 
 // Core location precision types
 export enum LocationPrecision {
@@ -55,13 +55,14 @@ export type VerificationStatus =
   | 'editing'
   | 'conflict';
 
-// Role types
+// Role types - match with genealogy.ts
 export type RoleId =
-  | 'guest'
-  | 'member'
-  | 'editor'
+  | 'super_admin'
   | 'clan_admin'
-  | 'super_admin';
+  | 'branch_admin'
+  | 'editor'
+  | 'member'
+  | 'guest';
 
 // Core Interfaces
 

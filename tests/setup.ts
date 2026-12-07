@@ -96,14 +96,29 @@ global.IntersectionObserver = vi.fn().mockImplementation(() => ({
 
 // Mock URL and URLSearchParams
 class MockURL {
+  href: string;
+  pathname: string;
+  search: string;
+  hash: string;
+
   constructor(url?: string) {
-    this.href = url || '';
-    this.pathname = '/';
-    this.search = '';
-    this.hash = '';
+    // Use window.URL if available to avoid recursion
+    if (typeof window !== 'undefined' && window.URL) {
+      const nativeUrl = new URL(url || 'http://example.com');
+      this.href = nativeUrl.href;
+      this.pathname = nativeUrl.pathname;
+      this.search = nativeUrl.search;
+      this.hash = nativeUrl.hash;
+    } else {
+      // Fallback for environments without window.URL
+      this.href = url || 'http://example.com';
+      this.pathname = url ? url.split('?')[0].split('#')[0] : '/';
+      this.search = url ? (url.includes('?') ? url.substring(url.indexOf('?')) : '') : '';
+      this.hash = url ? (url.includes('#') ? url.substring(url.indexOf('#')) : '') : '';
+    }
   }
-  toJSON() { return ''; }
-  toString() { return ''; }
+  toJSON() { return this.href; }
+  toString() { return this.href; }
 }
 
 Object.defineProperty(global, 'URL', {

@@ -25,7 +25,7 @@ interface MemberLocationMapProps {
   className?: string;
 
   // New unified props
-  locations?: Array<UnifiedLocation | MemberLocationDetail>;
+  locations?: Array<UnifiedLocation | MemberLocationDetail | (UnifiedLocation & { memberInfo?: any })>;
   filters?: UnifiedSearchFilters;
   onFiltersChange?: (filters: Partial<UnifiedSearchFilters>) => void;
   onLocationSelect?: (locationId: string, memberId?: string) => void;

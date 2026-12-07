@@ -63,12 +63,11 @@ export const useProposalProvider = (
         timestamp: new Date().toISOString(),
         actor: proposalData.submittedBy,
         actorRole: proposalData.submittedRole,
-        action: 'create_proposal',
+        action: 'IMPORT_STAGED',
         summary: `Đề xuất mới: ${proposalData.type} - ${proposalData.targetDisplayName}`,
-        metadata: {
-          proposalId: newProposal.id,
-          targetType: proposalData.type,
-        },
+        targetUid: newProposal.id,
+        beforeValue: '',
+        afterValue: proposalData.type,
       };
 
       setState((prev) => ({
@@ -93,12 +92,11 @@ export const useProposalProvider = (
           timestamp: new Date().toISOString(),
           actor: proposal.submittedBy,
           actorRole: proposal.submittedRole,
-          action: 'update_proposal',
+          action: 'DASHBOARD_CONFIG_UPDATE',
           summary: `Cập nhật đề xuất: ${proposal.id}`,
-          metadata: {
-            proposalId,
-            changes: updates,
-          },
+          targetUid: proposalId,
+          beforeValue: JSON.stringify(proposal),
+          afterValue: JSON.stringify({ ...proposal, ...updates }),
         };
 
         setState((prev) => ({
@@ -123,11 +121,11 @@ export const useProposalProvider = (
         timestamp: new Date().toISOString(),
         actor: proposal.submittedBy,
         actorRole: proposal.submittedRole,
-        action: 'delete_proposal',
+        action: 'SYSTEM_SETTINGS_UPDATE',
         summary: `Xóa đề xuất: ${proposal.id} - ${proposal.targetDisplayName}`,
-        metadata: {
-          proposalId,
-        },
+        targetUid: proposalId,
+        beforeValue: JSON.stringify(proposal),
+        afterValue: '',
       };
 
       setState((prev) => ({
@@ -165,14 +163,12 @@ export const useProposalProvider = (
           id: `audit_${Date.now()}`,
           timestamp: new Date().toISOString(),
           actor: reviewer,
-          actorRole: 'reviewer', // This should come from actual user role
-          action: 'review_proposal',
+          actorRole: 'editor', // This should come from actual user role
+          action: 'REQUEST_INFO',
           summary: `Xử lý đề xuất: ${proposal.id} - ${statusText}`,
-          metadata: {
-            proposalId,
-            decision,
-            reviewNote,
-          },
+          targetUid: proposalId,
+          beforeValue: JSON.stringify(proposal),
+          afterValue: decision,
         };
 
         setState((prev) => ({

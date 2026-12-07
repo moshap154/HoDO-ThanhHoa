@@ -40,7 +40,6 @@ import type {
   MapNavigationState
 } from '../types/unifiedMap';
 import {
-  searchUnifiedLocations,
   clanUnitToMemberLocation,
   createUnifiedAccessMatrix
 } from '../utils/unifiedMapUtils';

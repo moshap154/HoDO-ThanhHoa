@@ -2,6 +2,9 @@
 
 import { ClanUnit, MapLocationItem, PrivacyLevel, GeoLayerKey } from './genealogy';
 
+// Re-export MapLocationItem from genealogy
+export type { MapLocationItem } from './genealogy';
+
 export interface MemberLocation {
   // Core member reference
   uid: string;

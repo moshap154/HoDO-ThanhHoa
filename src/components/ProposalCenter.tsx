@@ -40,6 +40,7 @@ const PROPOSAL_TYPE_LABELS: Record<ProposalType, string> = {
 };
 
 export const ProposalCenter: React.FC<ProposalCenterProps> = ({
+  units,
   proposals,
   auditLogs,
   activeRole,

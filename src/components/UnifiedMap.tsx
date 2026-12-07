@@ -27,7 +27,8 @@ import {
 } from '../types/genealogy';
 import {
   MemberLocation,
-  MemberLocation as MemberLocationDetail
+  MemberLocation as MemberLocationDetail,
+  clanUnitToMemberLocation as convertClanUnitToMemberLocation
 } from '../types/mapMember';
 import {
   UnifiedLocation,
@@ -39,8 +40,9 @@ import {
 } from '../types/unifiedMap';
 import {
   createUnifiedMapUtils,
+  createUnifiedAccessMatrix,
   searchUnifiedLocations,
-  clanUnitToMemberLocation
+  clanUnitToUnifiedLocation
 } from '../utils/unifiedMapUtils';
 import { MemberLocationMap } from './map/MemberLocationMap';
 import { ClanCustomMap } from './ClanCustomMap';
@@ -151,7 +153,7 @@ export const UnifiedMap: React.FC<UnifiedMapProps> = ({
     setUserMatrix(newMatrix);
 
     // Convert ClanUnits to member locations
-    const convertedMemberLocations = units.map(unit => clanUnitToMemberLocation(unit, units));
+    const convertedMemberLocations = units.map(unit => convertClanUnitToMemberLocation(unit));
     setMemberLocations(convertedMemberLocations as unknown as MemberLocationDetail[]);
 
     // Search and filter unified locations

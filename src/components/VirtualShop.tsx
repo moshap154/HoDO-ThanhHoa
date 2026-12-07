@@ -1,345 +1,542 @@
-import React, { useState, useMemo } from 'react';
-import { ShoppingBag, CreditCard, Coins, AlertCircle, Info } from 'lucide-react';
-import type { OfferingItem, ClanUnit, RoleId } from '../types/genealogy';
-import { createAccessControlMatrix, filterOfferingsByAccess } from '../utils/accessControl';
+import React, { useState, useEffect } from 'react';
+import {
+  ShoppingCart,
+  Package,
+  Gift,
+  BookOpen,
+  Palette,
+  PlusCircle,
+  MinusCircle,
+  CheckCircle,
+  AlertCircle,
+  CreditCard,
+  Wallet,
+  History,
+  Filter,
+  Search
+} from 'lucide-react';
+import type { ShopItem, Transaction, UserVirtualBalance } from '../data/shopData';
+import { SHOP_ITEMS, MOCK_USER_BALANCE, CONTRIBUTION_ACTIVITIES } from '../data/shopData';
+import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
 
 interface VirtualShopProps {
-  offerings: OfferingItem[];
-  userVirtualPoints: number;
-  userVndBalance: number;
-  userRole: RoleId;
+  userId: string;
   userName: string;
-  userUnitUid?: string;
-  allUnits: ClanUnit[];
-  onSelectItem?: (item: OfferingItem) => void;
-  onBuyWithVirtualPoints?: (itemId: string) => void;
-  onBuyWithVnd?: (itemId: string) => void;
+  userRole: string;
 }
 
-export function VirtualShop({
-  offerings,
-  userVirtualPoints,
-  userVndBalance,
-  userRole,
+export const VirtualShop: React.FC<VirtualShopProps> = ({
+  userId,
   userName,
-  userUnitUid,
-  allUnits,
-  onSelectItem,
-  onBuyWithVirtualPoints,
-  onBuyWithVnd
-}: VirtualShopProps) {
+  userRole
+}) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [accessControl] = useState(() =>
-    createAccessControlMatrix(userRole, userName, userUnitUid, allUnits)
-  );
+  const [cart, setCart] = useState<{item: ShopItem, quantity: number}[]>([]);
+  const [userBalance, setUserBalance] = useState<UserVirtualBalance>(MOCK_USER_BALANCE);
+  const [purchaseHistory, setPurchaseHistory] = useState<Transaction[]>([]);
+  const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [purchaseStatus, setPurchaseStatus] = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [showContributionModal, setShowContributionModal] = useState(false);
+  const [selectedContribution, setSelectedContribution] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState('');
 
-  // Filter offerings based on access control
-  const accessibleOfferings = useMemo(() => {
-    return filterOfferingsByAccess(offerings, accessControl, userVirtualPoints);
-  }, [offerings, accessControl, userVirtualPoints]);
+  // Filter items by category and search
+  const filteredItems = SHOP_ITEMS.filter(item => {
+    const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
+    const matchesSearch = searchTerm === '' ||
+      item.nameVi.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.descriptionVi.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesSearch && item.isActive;
+  });
 
-  // Filter by category
-  const categorizedOfferings = useMemo(() => {
-    if (selectedCategory === 'all') {
-      return accessibleOfferings;
+  // Calculate cart total
+  const cartTotal = cart.reduce((sum, item) => sum + (item.item.price * item.quantity), 0);
+
+  // Check if user can purchase
+  const canPurchase = cart.length > 0 && cartTotal <= userBalance.balance;
+
+  // Handle adding to cart
+  const handleAddToCart = (item: ShopItem, quantity: number = 1) => {
+    const existingItem = cart.find(cartItem => cartItem.item.id === item.id);
+
+    if (existingItem) {
+      const newQuantity = existingItem.quantity + quantity;
+      if (newQuantity <= item.maxPerPurchase) {
+        setCart(cart.map(cartItem =>
+          cartItem.item.id === item.id
+            ? { ...cartItem, quantity: newQuantity }
+            : cartItem
+        ));
+      }
+    } else {
+      if (quantity <= item.maxPerPurchase) {
+        setCart([...cart, { item, quantity }]);
+      }
     }
-    return accessibleOfferings.filter(item => item.category === selectedCategory);
-  }, [accessibleOfferings, selectedCategory]);
+  };
 
-  // Get unique categories
-  const categories = useMemo(() => {
-    const cats = [...new Set(offerings.map(item => item.category))];
-    return cats.map(cat => ({
-      id: cat,
-      label: getCategoryLabel(cat)
-    }));
-  }, [offerings]);
+  // Handle removing from cart
+  const handleRemoveFromCart = (itemId: string) => {
+    setCart(cart.filter(item => item.item.id !== itemId));
+  };
 
-  const getCategoryLabel = (category: string) => {
-    const labels: Record<string, string> = {
-      nhang: 'Nhang hương',
-      hoa: 'Hoa tươi',
-      den: 'Đèn nến',
-      le_vat: 'Lễ vật cúng',
-      cong_duc: 'Vật phẩm công đức'
+  // Handle quantity change
+  const handleQuantityChange = (itemId: string, newQuantity: number) => {
+    if (newQuantity <= 0) {
+      handleRemoveFromCart(itemId);
+      return;
+    }
+
+    const item = cart.find(cartItem => cartItem.item.id === itemId)?.item;
+    if (item && newQuantity <= item.maxPerPurchase) {
+      setCart(cart.map(cartItem =>
+        cartItem.item.id === itemId
+          ? { ...cartItem, quantity: newQuantity }
+          : cartItem
+      ));
+    }
+  };
+
+  // Process purchase
+  const handlePurchase = async () => {
+    if (!canPurchase) return;
+
+    setPurchaseStatus('processing');
+    setStatusMessage('Đang xử lý đơn hàng...');
+
+    // Simulate API call delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    try {
+      // Create transactions
+      const transactions: Transaction[] = cart.map(cartItem => ({
+        id: `txn_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        userId,
+        itemId: cartItem.item.id,
+        itemName: cartItem.item.nameVi,
+        quantity: cartItem.quantity,
+        pricePerUnit: cartItem.item.price,
+        totalAmount: cartItem.item.price * cartItem.quantity,
+        timestamp: new Date().toISOString(),
+        status: 'completed',
+        paymentMethod: 'virtual_currency',
+        orderNumber: `ORD${Date.now()}`
+      }));
+
+      // Update user balance
+      const newBalance = {
+        ...userBalance,
+        balance: userBalance.balance - cartTotal,
+        spent: userBalance.spent + cartTotal,
+        transactions: [...userBalance.transactions, ...transactions],
+        lastUpdated: new Date().toISOString()
+      };
+
+      setUserBalance(newBalance);
+      setPurchaseHistory(transactions);
+      setCart([]);
+      setPurchaseStatus('success');
+      setStatusMessage(`Mua thành công! Tổng cộng: ${cartTotal} điểm ảo`);
+
+      // Close modal after delay
+      setTimeout(() => {
+        setShowPurchaseModal(false);
+        setPurchaseStatus('idle');
+      }, 3000);
+
+    } catch (error) {
+      setPurchaseStatus('error');
+      setStatusMessage('Đặt hàng thất bại, vui lòng thử lại');
+    }
+  };
+
+  // Handle earning virtual currency
+  const handleEarnCurrency = (activityId: string) => {
+    const activity = CONTRIBUTION_ACTIVITIES.find(a => a.id === activityId);
+    if (!activity) return;
+
+    // Update balance
+    const newBalance = {
+      ...userBalance,
+      balance: userBalance.balance + activity.reward,
+      earned: userBalance.earned + activity.reward,
+      lastUpdated: new Date().toISOString()
     };
-    return labels[category] || category;
+
+    setUserBalance(newBalance);
+    setSelectedContribution('');
+    setShowContributionModal(false);
+
+    // Create transaction record
+    const transaction: Transaction = {
+      id: `txn_${Date.now()}`,
+      userId,
+      itemId: activityId,
+      itemName: activity.nameVi,
+      quantity: 1,
+      pricePerUnit: activity.reward,
+      totalAmount: activity.reward,
+      timestamp: new Date().toISOString(),
+      status: 'completed',
+      paymentMethod: 'virtual_currency',
+      orderNumber: `EARN${Date.now()}`
+    };
+
+    setPurchaseHistory([transaction, ...purchaseHistory]);
   };
 
-  const handleBuyVirtual = (itemId: string) => {
-    if (accessControl.canBuyWithVirtualPoints) {
-      onBuyWithVirtualPoints?.(itemId);
-    }
-  };
-
-  const handleBuyVnd = (itemId: string) => {
-    if (accessControl.canBuyWithVnd) {
-      onBuyWithVnd?.(itemId);
-    }
-  };
-
-  if (!accessControl.canAccessShop) {
-    return (
-      <div className="text-center py-8">
-        <div className="inline-flex items-center gap-2 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
-          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-          <div>
-            <p className="font-medium text-amber-800 dark:text-amber-200">
-              Cửa hàng chỉ dành cho thành viên gia phả
-            </p>
-            <p className="text-sm text-amber-700 dark:text-amber-300">
-              Vui lòng đăng nhập để truy cập cửa hàng vật phẩm thờ cúng
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Categories
+  const categories = [
+    { id: 'all', name: 'Tất cả', icon: Package },
+    { id: 'incense', name: 'Hương thơm', icon: Gift },
+    { id: 'offerings', name: 'Mâm cúng', icon: Gift },
+    { id: 'memorial', name: 'Lưu niệm', icon: CheckCircle },
+    { id: 'education', name: 'Giáo dục', icon: BookOpen },
+    { id: 'cultural', name: 'Văn hóa', icon: Palette }
+  ];
 
   return (
-    <div className="space-y-4">
-      {/* Shop Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="font-semibold text-stone-950 dark:text-stone-50 flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5" />
-            Cửa hàng Điểm Thành Tâm
-          </h3>
-          <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
-            Mua vật phẩm thờ cúng bằng Điểm Thành Tâm ảo. Không quy đổi tiền thật.
-          </p>
-        </div>
-
-        {/* User Balance */}
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-1 bg-amber-100 dark:bg-amber-900/30 px-3 py-1.5 rounded-full">
-            <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span className="font-medium text-amber-800 dark:text-amber-200">
-              {userVirtualPoints.toLocaleString('vi-VN')} điểm
-            </span>
+    <div className="virtual-shop min-h-screen bg-gradient-to-br from-purple-50 to-blue-50 p-4">
+      {/* Header */}
+      <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+              <ShoppingCart className="w-8 h-8 text-purple-600" />
+              Cửa Hàng Ảo Họ Đỗ
+            </h1>
+            <p className="text-gray-600 mt-1">Mua sắm với tiền ảo, đóng góp công đức</p>
           </div>
-          {accessControl.canBuyWithVnd && (
-            <div className="flex items-center gap-1 bg-emerald-100 dark:bg-emerald-900/30 px-3 py-1.5 rounded-full">
-              <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="font-medium text-emerald-800 dark:text-emerald-200">
-                {userVndBalance.toLocaleString('vi-VN')} đ
-              </span>
+
+          {/* User Balance */}
+          <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg p-4 min-w-[200px]">
+            <div className="flex items-center gap-2">
+              <Wallet className="w-6 h-6" />
+              <div>
+                <p className="text-sm opacity-90">Số dư hiện tại</p>
+                <p className="text-2xl font-bold">{userBalance.balance.toLocaleString()}</p>
+                <p className="text-xs opacity-75">điểm ảo</p>
+              </div>
             </div>
-          )}
+            <button
+              onClick={() => setShowContributionModal(true)}
+              className="mt-3 w-full bg-white/20 hover:bg-white/30 rounded px-3 py-1 text-sm transition-colors"
+            >
+              + Nhận điểm
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Access Control Notice */}
-      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-        <div className="flex items-start gap-2">
-          <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-          <div className="text-sm">
-            <p className="font-medium text-blue-800 dark:text-blue-200">
-              Quyền truy cập hiện tại: {getRoleLabel(userRole)}
-            </p>
-            <p className="text-blue-700 dark:text-blue-300">
-              {accessControl.canBuyWithVirtualPoints
-                ? 'Bạn có thể sử dụng Điểm Thành Tấm ảo để mua vật phẩm.'
-                : 'Bạn không thể mua vật phẩm với Điểm Thành Tâm ảo.'
-              }
-            </p>
-            {accessControl.canBuyWithVnd && (
-              <p className="text-blue-700 dark:text-blue-300">
-                Bạn có thể sử dụng VNĐ để mua vật phẩm (chức năng quản trị).
-              </p>
+      {/* Main Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Shop Products */}
+        <div className="lg:col-span-2">
+          {/* Filters */}
+          <div className="bg-white rounded-lg shadow-md p-4 mb-4">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Tìm kiếm sản phẩm..."
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {categories.map(category => {
+                  const Icon = category.icon;
+                  return (
+                    <button
+                      key={category.id}
+                      onClick={() => setSelectedCategory(category.id)}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                        selectedCategory === category.id
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span className="text-sm">{category.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Products Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredItems.map(item => {
+              const cartItem = cart.find(c => c.item.id === item.id);
+              return (
+                <div key={item.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                  <div className="p-4">
+                    <div className="flex justify-between items-start mb-3">
+                      <div>
+                        <h3 className="font-semibold text-lg text-gray-900">{item.nameVi}</h3>
+                        <p className="text-sm text-gray-600">{item.name}</p>
+                      </div>
+                      <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm font-medium">
+                        {item.price.toLocaleString()}₫
+                      </span>
+                    </div>
+
+                    <p className="text-gray-700 text-sm mb-3">{item.descriptionVi}</p>
+
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-sm text-gray-500">
+                        Tồn kho: {item.quantity}
+                      </span>
+                      <span className="text-sm text-gray-500">
+                        Mua tối đa: {item.maxPerPurchase}
+                      </span>
+                    </div>
+
+                    {cartItem && (
+                      <div className="bg-purple-50 rounded-lg p-2 mb-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-purple-700">
+                            Đã chọn: {cartItem.quantity} x {item.price.toLocaleString()}₫
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleQuantityChange(item.id, cartItem.quantity - 1)}
+                              className="w-6 h-6 bg-gray-200 hover:bg-gray-300 rounded flex items-center justify-center"
+                            >
+                              <MinusCircle className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleRemoveFromCart(item.id)}
+                              className="text-red-500 hover:text-red-700 text-sm"
+                            >
+                              Xóa
+                            </button>
+                            <button
+                              onClick={() => handleQuantityChange(item.id, cartItem.quantity + 1)}
+                              className="w-6 h-6 bg-gray-200 hover:bg-gray-300 rounded flex items-center justify-center"
+                            >
+                              <PlusCircle className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={() => handleAddToCart(item, cartItem ? 0 : 1)}
+                      disabled={item.quantity === 0}
+                      className={`w-full py-2 rounded-lg font-medium transition-colors ${
+                        item.quantity === 0
+                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          : cartItem
+                          ? 'bg-orange-500 hover:bg-orange-600 text-white'
+                          : 'bg-purple-600 hover:bg-purple-700 text-white'
+                      }`}
+                    >
+                      {cartItem ? 'Đã chọn +' : 'Thêm vào giỏ'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Shopping Cart & History */}
+        <div className="space-y-6">
+          {/* Shopping Cart */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5" />
+              Giỏ hàng
+            </h2>
+
+            {cart.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                <p>Giỏ hàng trống</p>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-3 mb-4">
+                  {cart.map(cartItem => (
+                    <div key={cartItem.item.id} className="flex justify-between items-center py-2 border-b">
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{cartItem.item.nameVi}</p>
+                        <p className="text-xs text-gray-500">
+                          {cartItem.quantity} x {cartItem.item.price.toLocaleString()}₫
+                        </p>
+                      </div>
+                      <span className="font-medium">
+                        {(cartItem.item.price * cartItem.quantity).toLocaleString()}₫
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t pt-3">
+                  <div className="flex justify-between items-center mb-4">
+                    <span className="font-semibold">Tổng cộng:</span>
+                    <span className="text-xl font-bold text-purple-600">
+                      {cartTotal.toLocaleString()}₫
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={() => setShowPurchaseModal(true)}
+                    disabled={!canPurchase}
+                    className={`w-full py-3 rounded-lg font-semibold transition-colors ${
+                      canPurchase
+                        ? 'bg-green-600 hover:bg-green-700 text-white'
+                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    }`}
+                  >
+                    {canPurchase ? 'Thanh toán' : 'Số dư không đủ'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Recent Transactions */}
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Giao dịch gần đây
+            </h2>
+
+            {purchaseHistory.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                <CreditCard className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                <p>Chưa có giao dịch</p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-96 overflow-y-auto">
+                {purchaseHistory.slice(0, 5).map(transaction => (
+                  <div key={transaction.id} className="flex justify-between items-center py-2 border-b">
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">{transaction.itemName}</p>
+                      <p className="text-xs text-gray-500">
+                        {transaction.orderNumber} • {new Date(transaction.timestamp).toLocaleDateString('vi-VN')}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className={`font-medium ${
+                        transaction.totalAmount > 0 ? 'text-red-600' : 'text-green-600'
+                      }`}>
+                        {transaction.totalAmount > 0 ? '-' : '+'}
+                        {Math.abs(transaction.totalAmount).toLocaleString()}₫
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Category Filter */}
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          onClick={() => setSelectedCategory('all')}
-          className={`px-3 py-1.5 text-sm font-medium rounded transition-colors ${
-            selectedCategory === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700'
-          }`}
-        >
-          Tất cả ({accessibleOfferings.length})
-        </button>
-        {categories.map((cat) => {
-          const count = accessibleOfferings.filter(item => item.category === cat.id).length;
-          return (
+      {/* Purchase Modal */}
+      {showPurchaseModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-xl font-semibold mb-4">Xác nhận thanh toán</h3>
+
+            <div className="mb-4">
+              <div className="bg-gray-50 rounded-lg p-4 mb-4">
+                <div className="space-y-2">
+                  {cart.map(cartItem => (
+                    <div key={cartItem.item.id} className="flex justify-between">
+                      <span>{cartItem.item.nameVi} x{cartItem.quantity}</span>
+                      <span>{(cartItem.item.price * cartItem.quantity).toLocaleString()}₫</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t pt-2 mt-2 flex justify-between font-semibold">
+                  <span>Tổng cộng:</span>
+                  <span>{cartTotal.toLocaleString()}₫</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-gray-700">Số dư hiện tại:</span>
+                <span className="font-medium">{userBalance.balance.toLocaleString()}₫</span>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowPurchaseModal(false)}
+                className="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handlePurchase}
+                disabled={purchaseStatus === 'processing'}
+                className="flex-1 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
+              >
+                {purchaseStatus === 'processing' ? 'Đang xử lý...' : 'Xác nhận'}
+              </button>
+            </div>
+
+            {statusMessage && (
+              <div className={`mt-4 p-3 rounded-lg text-center ${
+                purchaseStatus === 'success' ? 'bg-green-100 text-green-700' :
+                purchaseStatus === 'error' ? 'bg-red-100 text-red-700' :
+                'bg-blue-100 text-blue-700'
+              }`}>
+                {statusMessage}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Contribution Modal */}
+      {showContributionModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[80vh] overflow-y-auto">
+            <h3 className="text-xl font-semibold mb-4">Nhận điểm ảo</h3>
+            <p className="text-gray-600 mb-4">
+              Hoàn thành các hoạt động để nhận điểm ảo và đóng góp công độc
+            </p>
+
+            <div className="space-y-3">
+              {CONTRIBUTION_ACTIVITIES.map(activity => (
+                <div key={activity.id} className="border rounded-lg p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <h4 className="font-medium">{activity.nameVi}</h4>
+                    <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">
+                      +{activity.reward}₫
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-3">{activity.description}</p>
+                  <button
+                    onClick={() => handleEarnCurrency(activity.id)}
+                    className="w-full py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                  >
+                    Lưu điểm
+                  </button>
+                </div>
+              ))}
+            </div>
+
             <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 text-sm font-medium rounded transition-colors ${
-                selectedCategory === cat.id
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700'
-              }`}
+              onClick={() => setShowContributionModal(false)}
+              className="mt-4 w-full py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
             >
-              {cat.label} ({count})
+              Đóng
             </button>
-          );
-        })}
-      </div>
-
-      {/* Items Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {categorizedOfferings.map((item) => (
-          <ShopItemCard
-            key={item.id}
-            item={item}
-            userVirtualPoints={userVirtualPoints}
-            userVndBalance={userVndBalance}
-            canBuyVirtual={accessControl.canBuyWithVirtualPoints}
-            canBuyVnd={accessControl.canBuyWithVnd}
-            onSelect={() => onSelectItem?.(item)}
-            onBuyVirtual={() => handleBuyVirtual(item.id)}
-            onBuyVnd={() => handleBuyVnd(item.id)}
-          />
-        ))}
-      </div>
-
-      {categorizedOfferings.length === 0 && (
-        <div className="text-center py-8">
-          <p className="text-stone-500 dark:text-stone-400">
-            Không có vật phẩm nào phù hợp với quyền truy cập và số dư hiện tại.
-          </p>
+          </div>
         </div>
       )}
     </div>
   );
-}
-
-interface ShopItemCardProps {
-  item: OfferingItem;
-  userVirtualPoints: number;
-  userVndBalance: number;
-  canBuyVirtual: boolean;
-  canBuyVnd: boolean;
-  onSelect?: () => void;
-  onBuyVirtual?: () => void;
-  onBuyVnd?: () => void;
-}
-
-function ShopItemCard({
-  item,
-  userVirtualPoints,
-  userVndBalance,
-  canBuyVirtual,
-  canBuyVnd,
-  onSelect,
-  onBuyVirtual,
-  onBuyVnd
-}: ShopItemCardProps) {
-  const canAffordVirtual = canBuyVirtual && item.virtualMeritCost <= userVirtualPoints;
-  const canAffordVnd = canBuyVnd && item.realValueVnd <= userVndBalance;
-
-  return (
-    <div className="bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 p-4 hover:shadow-md transition-shadow">
-      <div className="flex items-start gap-3">
-        <div className="shrink-0">
-          <div className="w-12 h-12 rounded bg-[#FBF9F5] dark:bg-[#141210] flex items-center justify-center border border-stone-200 dark:border-stone-800">
-            <div className="w-6 h-6 bg-[#059669] rounded"></div>
-          </div>
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <h4 className="font-medium text-stone-950 dark:text-stone-50 text-sm">
-            {item.name}
-          </h4>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 line-clamp-2">
-            {item.shortDesc}
-          </p>
-
-          <div className="mt-2 flex items-center justify-between">
-            <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
-              {getCategoryLabel(item.category)}
-            </span>
-            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-              {item.durationHours}h
-            </span>
-          </div>
-
-          {/* Pricing */}
-          <div className="mt-3 space-y-1">
-            {item.virtualMeritCost > 0 && (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-stone-600 dark:text-stone-400">
-                  Điểm Thành Tâm:
-                </span>
-                <span className={`text-xs font-medium ${
-                  canAffordVirtual ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
-                }`}>
-                  {item.virtualMeritCost} điểm
-                </span>
-              </div>
-            )}
-
-            {item.realValueVnd > 0 && canBuyVnd && (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-stone-600 dark:text-stone-400">
-                  VNĐ (Quản trị):
-                </span>
-                <span className={`text-xs font-medium ${
-                  canAffordVnd ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
-                }`}>
-                  {item.realValueVnd.toLocaleString('vi-VN')} đ
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="mt-3 flex gap-1">
-            <button
-              onClick={onSelect}
-              className="flex-1 px-2 py-1 text-xs bg-stone-100 dark:bg-stone-700 hover:bg-stone-200 dark:hover:bg-stone-600 rounded transition-colors"
-            >
-              Chi tiết
-            </button>
-
-            {item.virtualMeritCost > 0 && canAffordVirtual && (
-              <button
-                onClick={onBuyVirtual}
-                className="flex-1 px-2 py-1 text-xs bg-amber-600 hover:bg-amber-700 text-white rounded transition-colors"
-              >
-                Mua
-              </button>
-            )}
-
-            {item.realValueVnd > 0 && canBuyVnd && canAffordVnd && (
-              <button
-                onClick={onBuyVnd}
-                className="flex-1 px-2 py-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded transition-colors"
-              >
-                Mua
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function getCategoryLabel(category: string) {
-  const labels: Record<string, string> = {
-    nhang: 'Nhang',
-    hoa: 'Hoa',
-    den: 'Đèn',
-    le_vat: 'Lễ',
-    cong_duc: 'Công Đức'
-  };
-  return labels[category] || category;
-}
-
-function getRoleLabel(role: RoleId) {
-  const labels: Record<string, string> = {
-    guest: 'Khách',
-    member: 'Thành viên',
-    editor: 'Biên tập viên',
-    clan_admin: 'Quản lý họ tộc',
-    super_admin: 'Quản trị viên'
-  };
-  return labels[role] || role;
-}
+};

@@ -142,8 +142,92 @@ export const DEFAULT_LAYER_CONFIGS: Record<GeoLayerKey, UnifiedMapLayerConfig> =
 };
 
 /**
- * Convert ClanUnit to UnifiedLocation
+ * Create unified map utilities instance
  */
+export function createUnifiedMapUtils() {
+  return {
+    clanUnitToUnifiedLocation,
+    unifiedLocationToClanUnit,
+    convertMemberLocationToUnified,
+    convertUnifiedToMemberLocation,
+    filterLocationsByAccess,
+    searchLocations,
+    getLocationIcon,
+    getLocationColor,
+    getPrivacyLabel,
+    formatLocationAddress,
+    validateCoordinates,
+    calculateDistance,
+    getVisibleLayers,
+    canAccessLocation,
+    canEditLocation,
+    canExportLocation,
+    getSearchSuggestions,
+    formatLocationSummary,
+    createLocationSnapshot,
+    compareLocations,
+    mergeLocationUpdates,
+    cloneLocation,
+    sanitizeLocationData,
+    validateLocationData,
+    exportLocationsAsKML,
+    importLocationsFromKML,
+    batchUpdateLocations,
+    getLocationHistory,
+    createLocationProposal,
+    reviewLocationProposal,
+    approveLocationProposal,
+    rejectLocationProposal,
+    getLocationAuditLogs,
+    createLocationComment,
+    getLocationComments,
+    deleteLocationComment,
+    updateLocationComment,
+    createLocationFavorite,
+    deleteLocationFavorite,
+    getLocationFavorites,
+    shareLocation,
+    unshareLocation,
+    getLocationShares,
+    createLocationReport,
+    getLocationReport,
+    deleteLocationReport,
+    exportLocationReport,
+    printLocation,
+    downloadLocationImage,
+    getLocationImage,
+    uploadLocationImage,
+    deleteLocationImage,
+    getLocationImages,
+    createLocationTag,
+    deleteLocationTag,
+    getLocationTags,
+    updateLocationTag,
+    tagLocation,
+    untagLocation,
+    searchTags,
+    getTagSuggestions,
+    createLocationCategory,
+    deleteLocationCategory,
+    getLocationCategories,
+    updateLocationCategory,
+    categorizeLocation,
+    decategorizeLocation,
+    searchCategories,
+    getCategorySuggestions,
+    createLocationTemplate,
+    deleteLocationTemplate,
+    getLocationTemplates,
+    updateLocationTemplate,
+    createLocationFromTemplate,
+    applyLocationTemplate,
+    compareTemplates,
+    suggestTemplate,
+    exportTemplates,
+    importTemplates
+  };
+}
+
 export function clanUnitToUnifiedLocation(
   unit: ClanUnit,
   allUnits: ClanUnit[]
@@ -166,8 +250,8 @@ export function clanUnitToUnifiedLocation(
     locationType = 'hometown';
   }
 
-  // Get parent for lineage information
-  const parent = allUnits.find(u => u.uid === unit.parentUid);
+  // Get coordinates
+  const coords = unit.graveCoords || unit.residenceCoords || unit.birthCoords;
 
   return {
     id: `location-${unit.uid}`,
@@ -176,27 +260,27 @@ export function clanUnitToUnifiedLocation(
     areaLabel: unit.branchName,
 
     // Geographic coordinates
-    coordinates: (() => {
-      const coords = unit.graveCoords || unit.residenceCoords || unit.birthCoords;
-      if (coords) {
-        return {
-          lat: coords.latitude,
-          lng: coords.longitude,
-          precision: 'exact' as any // Simplified for now
-        };
-      }
-      return {
-        lat: 20.5,
-        lng: 105.8,
-        precision: LocationPrecision.UNKNOWN
-      };
-    })(),
+    coordinates: coords ? {
+      lat: coords.lat || coords.latitude,
+      lng: coords.lng || coords.longitude,
+      precision: coords.precision === 'exact' ? LocationPrecision.EXACT :
+                 coords.precision === 'high' ? LocationPrecision.EXACT :
+                 coords.precision === 'medium' ? LocationPrecision.ESTIMATED :
+                 coords.precision === 'low' ? LocationPrecision.ROUGH :
+                 LocationPrecision.ROUGH
+    } : undefined,
 
     // Address information
-    provinceName: undefined, // No direct property in ClanUnit
-    districtName: undefined, // No direct property in ClanUnit
-    wardName: undefined, // No direct property in ClanUnit
-    areaLabel: unit.residenceArea || unit.branchName,
+    address: unit.residenceArea || unit.hometown || undefined,
+    provinceName: undefined,
+    districtName: undefined,
+    wardName: undefined,
+    historicalPlaceName: undefined,
+    currentPlaceName: undefined,
+    cemeteryName: undefined,
+    caretakerName: undefined,
+    burialDate: undefined,
+    lastMileDirection: unit.lastMileDirection || 'north',
 
     // Classification
     layer,
@@ -209,20 +293,42 @@ export function clanUnitToUnifiedLocation(
     linkedPersonName: unit.husband?.name,
 
     // Metadata
-    description: unit.notes[0] || '',
-    lastMileDirection: 'north', // Property doesn't exist in ClanUnit
-
-    // Privacy and verification
-    privacy: unit.residencePrivacy || 'public', // Use string value directly
-    verificationStatus: unit.dataStatus === 'verified' ? 'verified' : 'draft',
+    description: unit.notes[0]?.content || unit.gravesiteNote || unit.hometown || '',
+    sourceEvidence: undefined,
+    imageUrls: undefined,
+    validFrom: undefined,
+    validTo: undefined,
+    addedBy: 'system',
+    submittedUid: undefined,
+    reviewedBy: undefined,
+    reviewedUid: undefined,
+    version: undefined,
+    updatedAt: undefined,
     isSamplePlaceholder: false,
 
-    // Family context
-    ...(parent && {
-      areaLabel: `${parent.branchName} (Cha: ${parent.husband?.name})`
-    })
+    // Local plot information
+    localPlot: undefined,
+
+    // Privacy and verification
+    privacy: unit.residencePrivacy || PrivacyLevel.PUBLIC,
+    verificationStatus: unit.dataStatus || 'verified',
   };
 }
+
+
+
+/**
+ * Check if user can access location
+ */
+export function canAccessLocation(
+  location: UnifiedLocation | MapLocationItem,
+  matrix: UnifiedAccessControlMatrix
+): boolean {
+  const privacy = location.privacy || 'public';
+  const viewPermissions = matrix.canView[privacy] || [];
+  return viewPermissions.includes(matrix.role);
+}
+
 
 /**
  * Convert ClanUnit to MemberLocationDetail

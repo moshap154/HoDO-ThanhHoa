@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vtestest';
+import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 
 // Performance benchmarks for crtestical functions
 describe('Performance Benchmarks', () => {

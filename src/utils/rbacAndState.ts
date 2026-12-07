@@ -186,6 +186,7 @@ export function applyProposalToUnits(
       wives: wifeName
         ? [
             {
+              uid: 'wife-1',
               order: 1,
               title: 'Bà',
               name: wifeName,

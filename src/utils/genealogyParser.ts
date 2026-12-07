@@ -210,6 +210,7 @@ export function parseRawClanJson(raw: RawClanExport): ParsedClanDataset {
         const unknown = isUnknownName(w.name);
         const deceased = Boolean(w.deceased);
         return {
+          uid: `wife-${idx + 1}`,
           order: w.order ?? idx + 1,
           title: w.title || '',
           name: w.name,

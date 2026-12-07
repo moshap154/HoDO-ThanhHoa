@@ -1,13 +1,13 @@
-import { describe, test, expect, beforeEach } from 'vtestest';
+import { describe, test, expect, beforeEach } from 'vitest';
 import {
   getAncestors,
   getDescendants,
   formatPersonDisplayName
 } from '../src/utils/genealogyParser';
-import type { ClanUntest } from '../src/types/genealogy';
+import type { ClanUnit } from '../src/types/genealogy';
 
 // Mock data
-const mockUntests: ClanUntest[] = [
+const mockUnits: ClanUnit[] = [
   {
     uid: 'great-grandfather',
     paperId: '001',
@@ -21,7 +21,7 @@ const mockUntests: ClanUntest[] = [
     residencePrivacy: 'public',
     dataStatus: 'verified',
     husband: {
-      ttestle: 'Ông',
+      title: 'Ông',
       name: 'Trọng',
       deceased: true,
       isUnknown: false,
@@ -46,7 +46,7 @@ const mockUntests: ClanUntest[] = [
     residencePrivacy: 'family',
     dataStatus: 'verified',
     husband: {
-      ttestle: 'Ông',
+      title: 'Ông',
       name: 'Hưng',
       deceased: true,
       isUnknown: false,
@@ -171,13 +171,13 @@ const mockUntests: ClanUntest[] = [
 
 describe('Genealogy Parser Utils', () => {
   describe('getAncestors', () => {
-    test('should return empty array for untest wtesth no parent', () => {
-      const ancestors = getAncestors([mockUntests[0]], mockUntests[0].uid);
+    test('should return empty array for unit with no parent', () => {
+      const ancestors = getAncestors([mockUnits[0]], mockUnits[0].uid);
       expect(ancestors).toEqual([]);
     });
 
-    test('should return correct ancestors for a untest wtesth parents', () => {
-      const ancestors = getAncestors(mockUntests, mockUntests[3].uid); // self
+    test('should return correct ancestors for a unit with parents', () => {
+      const ancestors = getAncestors(mockUnits, mockUnits[3].uid); // self
       expect(ancestors).toHaveLength(3);
       expect(ancestors[0].uid).toBe('father');
       expect(ancestors[1].uid).toBe('grandfather');
@@ -185,30 +185,30 @@ describe('Genealogy Parser Utils', () => {
     });
 
     test('should include all ancestors recursively', () => {
-      const ancestors = getAncestors(mockUntests, mockUntests[2].uid); // father
+      const ancestors = getAncestors(mockUnits, mockUnits[2].uid); // father
       expect(ancestors).toHaveLength(2);
       expect(ancestors.map(a => a.uid)).toEqual(['grandfather', 'great-grandfather']);
     });
 
-    test('should handle missing untests gracefully', () => {
-      const ancestors = getAncestors(mockUntests.slice(0, 2), 'nonexistent');
+    test('should handle missing units gracefully', () => {
+      const ancestors = getAncestors(mockUnits.slice(0, 2), 'nonexistent');
       expect(ancestors).toEqual([]);
     });
   });
 
   describe('getDescendants', () => {
-    test('should return empty array for untest wtesth no children', () => {
-      const descendants = getDescendants([mockUntests[0]], mockUntests[0].uid);
+    test('should return empty array for unit with no children', () => {
+      const descendants = getDescendants([mockUnits[0]], mockUnits[0].uid);
       expect(descendants).toEqual([]);
     });
 
-    test('should return correct descendants for a untest', () => {
-      const descendants = getDescendants(mockUntests, mockUntests[0].uid); // great-grandfather
-      expect(descendants).toHaveLength(5); // All other untests are descendants
+    test('should return correct descendants for a unit', () => {
+      const descendants = getDescendants(mockUnits, mockUnits[0].uid); // great-grandfather
+      expect(descendants).toHaveLength(5); // All other units are descendants
     });
 
     test('should return direct children only', () => {
-      const descendants = getDescendants(mockUntests, mockUntests[1].uid); // grandfather
+      const descendants = getDescendants(mockUnits, mockUnits[1].uid); // grandfather
       expect(descendants).toHaveLength(3); // father, uncle, self
       expect(descendants.map(d => d.uid).sort()).toEqual(['father', 'uncle', 'self']);
     });
@@ -216,12 +216,12 @@ describe('Genealogy Parser Utils', () => {
 
   
   describe('formatPersonDisplayName', () => {
-    test('should format name wtesth ttestle correctly', () => {
+    test('should format name with title correctly', () => {
       const displayName = formatPersonDisplayName('Bác', 'Văn');
       expect(displayName).toBe('Bác Văn');
     });
 
-    test('should handle empty ttestle', () => {
+    test('should handle empty title', () => {
       const displayName = formatPersonDisplayName('', 'Văn');
       expect(displayName).toBe('Văn');
     });
@@ -239,19 +239,19 @@ describe('Genealogy Parser Utils', () => {
 
   describe('Edge Cases', () => {
     test('should handle null parentUid', () => {
-      const untestWtesthNoParent = {
-        ...mockUntests[0],
+      const unitWtesthNoParent = {
+        ...mockUnits[0],
         uid: 'no-parent',
         parentUid: null
       };
-      const ancestors = getAncestors([untestWtesthNoParent], untestWtesthNoParent.uid);
+      const ancestors = getAncestors([unitWtesthNoParent], unitWtesthNoParent.uid);
       expect(ancestors).toEqual([]);
     });
 
     test('should handle circular references (if they exist)', () => {
       // Create a circular reference
       const circularUntest = {
-        ...mockUntests[0],
+        ...mockUnits[0],
         uid: 'circular',
         parentUid: 'self' // Points to testself
       };
@@ -260,12 +260,12 @@ describe('Genealogy Parser Utils', () => {
       expect(ancestors).toEqual([]);
     });
 
-    test('should handle untests wtesth missing generation numbers', () => {
-      const untestWtesthNoGeneration = {
-        ...mockUntests[0],
+    test('should handle units with missing generation numbers', () => {
+      const unitWtesthNoGeneration = {
+        ...mockUnits[0],
         generation: 1 // Required type, cannot be undefined
       };
-      const descendants = getDescendants([untestWtesthNoGeneration], untestWtesthNoGeneration.uid);
+      const descendants = getDescendants([unitWtesthNoGeneration], unitWtesthNoGeneration.uid);
       // Should not crash
       expect(descendants).toEqual([]);
     });

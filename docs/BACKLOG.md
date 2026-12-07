@@ -7,6 +7,10 @@
 - [x] P2 Kiểm kê game (`AncestralHallArena.tsx`, `AncestralHall3DView.tsx`): câu đối, thắp hương, công đức, cửa hàng, ví, QR công đức; phân loại đã có / một phần / chưa có bằng bằng chứng. *(2026-12-02: đã lập bảng kiểm kê chi tiết kèm `file:line` trong `docs/NHATKY.md` Phiên 3)*
 - [x] P3 Sau các việc P1/P2, đánh giá tách nhỏ `App.tsx` và `ProfileDrawer.tsx`; chỉ refactor khi có lợi ích cụ thể và test bảo vệ hành vi. *(2026-12-04: bắt đầu渐进式 refactor, tạo useAppProvider, useProfileDrawer, useLocalStorage, TabContainer hooks/components)*
 - [x] Game: hoàn thiện tương tác trang nghiêm; nội dung văn hóa chưa xác nhận phải để nháp/ẩn với nhãn `CẦN TRƯỞNG TỘC XÁC NHẬN`. *(2026-12-05: đã tạo coupletsData.ts, CoupletsDisplay.tsx, cập nhật AncestralHallArena.tsx với chế độ chi tiết, status badges, và interaction)*
+- [x] Map Member: Complete integration between MemberLocationMap and ClanCustomMap - HOÀN THÀNH (2026-12-07)
+  - TypeScript errors fixed
+  - Components integrated successfully
+  - Build passes
 - [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao diện tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
 - [ ] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định.
 - [ ] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck.

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { test, describe, expect } from 'vitest';
 import {
   createAccessControlMatrix,
   filterOfferingsByAccess,
@@ -20,6 +20,8 @@ const mockUnits: ClanUnit[] = [
     branchId: 'branch1',
     branchName: 'Chi A',
     isDaughterGroup: false,
+    residencePrivacy: 'public',
+    dataStatus: 'verified',
     husband: {
       title: 'Ông',
       name: 'Trọng',
@@ -43,6 +45,8 @@ const mockUnits: ClanUnit[] = [
     branchId: 'branch1',
     branchName: 'Chi A',
     isDaughterGroup: false,
+    residencePrivacy: 'family',
+    dataStatus: 'verified',
     husband: {
       title: 'Bác',
       name: 'Hưng',
@@ -63,24 +67,39 @@ const mockOfferings: OfferingItem[] = [
     id: 'offering1',
     name: 'Nhang trầm',
     category: 'nhang',
+    visualKind: 'incense_single',
+    shortDesc: 'Nhang trấm hương thơm',
+    virtueMeaning: 'Thành tâm tạ ơn',
     virtualMeritCost: 100,
     realValueVnd: 50000,
+    durationHours: 24,
+    allowedSlotKinds: ['incense_burner', 'courtyard_incense'],
     isFreeOption: false
   },
   {
     id: 'offering2',
     name: 'Nhang hoa',
     category: 'nhang',
+    visualKind: 'incense_bundle',
+    shortDesc: 'Nhang hoa thơm nhẹ',
+    virtueMeaning: 'Gửi gắm lòng thành',
     virtualMeritCost: 0,
     realValueVnd: 30000,
+    durationHours: 12,
+    allowedSlotKinds: ['incense_burner'],
     isFreeOption: true
   },
   {
     id: 'offering3',
     name: 'Hoa tươi',
     category: 'hoa',
+    visualKind: 'chrysanthemum_vase',
+    shortDesc: 'Bó hoa tươi đẹp',
+    virtueMeaning: 'Đặt kính tưởng nhớ',
     virtualMeritCost: 50,
     realValueVnd: 100000,
+    durationHours: 8,
+    allowedSlotKinds: ['flower_vase'],
     isFreeOption: false
   }
 ];
@@ -88,57 +107,87 @@ const mockOfferings: OfferingItem[] = [
 const mockMapLocations: MapLocationItem[] = [
   {
     id: 'loc1',
-    locationType: 'gravesite',
-    name: 'Mộ Trọng',
-    coordinates: { x: 100, y: 200 },
-    description: 'Mộ ông Trọng'
+    title: 'Mộ Trọng',
+    layer: 'mo_phan',
+    branchScope: 'branch1',
+    areaLabel: 'Khu vực A',
+    lastMileDirection: 'Bắc',
+    description: 'Mộ ông Trọng',
+    verificationStatus: 'verified',
+    privacy: 'family',
+    isSamplePlaceholder: false
   },
   {
     id: 'loc2',
-    locationType: 'ancestral_hall',
-    name: 'Nhà thờ tổ',
-    coordinates: { x: 300, y: 400 },
-    description: 'Nhà thờ chính'
+    title: 'Nhà thờ tổ',
+    layer: 'tu_duong',
+    branchScope: 'all',
+    areaLabel: 'Trung tâm',
+    lastMileDirection: 'Đông',
+    description: 'Nhà thờ chính',
+    verificationStatus: 'verified',
+    privacy: 'public',
+    isSamplePlaceholder: false
   },
   {
     id: 'loc3',
-    locationType: 'heritage_site',
-    name: 'Bia ký',
-    coordinates: { x: 500, y: 600 },
-    description: 'Bia ký cổ'
+    title: 'Bia ký',
+    layer: 'que_quan',
+    branchScope: 'all',
+    areaLabel: 'Khu vực C',
+    lastMileDirection: 'Nam',
+    description: 'Bia ký cổ',
+    verificationStatus: 'estimated',
+    privacy: 'public',
+    isSamplePlaceholder: false
   }
 ];
 
 const mockSlots: HallPlacementSlot[] = [
   {
     id: 'slot1',
-    position: { x: 100, y: 100 },
-    layer: 'nhang',
-    capacity: 10,
+    label: 'Vị trí nhang 1',
+    zoneLabel: 'Khu chính',
+    slotKind: 'incense_burner',
+    xPercent: 20,
+    yPercent: 30,
+    gridRow: 2,
+    gridCol: 3,
+    coordinateCode: 'A-2-3',
     linkedUnitUid: 'unit1',
-    occupiedBy: []
+    shortCode: 'A1'
   },
   {
     id: 'slot2',
-    position: { x: 200, y: 200 },
-    layer: 'hoa',
-    capacity: 5,
+    label: 'Vị trí hoa 1',
+    zoneLabel: 'Khoa bên',
+    slotKind: 'flower_vase',
+    xPercent: 50,
+    yPercent: 60,
+    gridRow: 4,
+    gridCol: 5,
+    coordinateCode: 'B-4-5',
     linkedUnitUid: 'unit2',
-    occupiedBy: []
+    shortCode: 'B2'
   },
   {
     id: 'slot3',
-    position: { x: 300, y: 300 },
-    layer: 'le_vat',
-    capacity: 3,
-    linkedUnitUid: null,
-    occupiedBy: []
+    label: 'Vị trí lễ vật',
+    zoneLabel: 'Khu sau',
+    slotKind: 'offering_tray',
+    xPercent: 80,
+    yPercent: 40,
+    gridRow: 3,
+    gridCol: 7,
+    coordinateCode: 'C-3-7',
+    linkedUnitUid: undefined,
+    shortCode: 'C3'
   }
 ];
 
 describe('Access Control Matrix', () => {
   describe('createAccessControlMatrix', () => {
-    it('should create correct matrix for guest role', () => {
+    test('should create correct matrix for guest role', () => {
       const matrix = createAccessControlMatrix('guest', 'testuser');
       expect(matrix.canViewLivingPersons).toBe(false);
       expect(matrix.canViewGraveCoords).toBe(false);
@@ -149,7 +198,7 @@ describe('Access Control Matrix', () => {
       expect(matrix.canAccessShop).toBe(false);
     });
 
-    it('should create correct matrix for member role', () => {
+    test('should create correct matrix for member role', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       expect(matrix.canViewLivingPersons).toBe(true);
       expect(matrix.canViewGraveCoords).toBe(false);
@@ -162,7 +211,7 @@ describe('Access Control Matrix', () => {
       expect(matrix.canBuyWithVnd).toBe(false);
     });
 
-    it('should create correct matrix for admin role', () => {
+    test('should create correct matrix for admin role', () => {
       const matrix = createAccessControlMatrix('clan_admin', 'testuser');
       expect(matrix.canViewLivingPersons).toBe(true);
       expect(matrix.canViewGraveCoords).toBe(true);
@@ -175,7 +224,7 @@ describe('Access Control Matrix', () => {
       expect(matrix.canBuyWithVnd).toBe(true);
     });
 
-    it('should allow self-edit for own profile', () => {
+    test('should allow self-edit for own profile', () => {
       const matrix = createAccessControlMatrix(
         'member',
         'testuser',
@@ -186,7 +235,7 @@ describe('Access Control Matrix', () => {
       expect(matrix.canViewContactInfo).toBe(true);
     });
 
-    it('should not allow self-edit for non-existent unit', () => {
+    test('should not allow self-edit for non-existent unit', () => {
       const matrix = createAccessControlMatrix(
         'member',
         'testuser',
@@ -198,32 +247,32 @@ describe('Access Control Matrix', () => {
   });
 
   describe('filterOfferingsByAccess', () => {
-    it('should always show free offerings', () => {
+    test('should always show free offerings', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const filtered = filterOfferingsByAccess(mockOfferings, matrix, 0);
       expect(filtered.some(o => o.id === 'offering2')).toBe(true); // Free offering
     });
 
-    it('should show offerings accessible with virtual points', () => {
+    test('should show offerings accessible with virtual points', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const filtered = filterOfferingsByAccess(mockOfferings, matrix, 100);
       expect(filtered.some(o => o.id === 'offering1')).toBe(true); // 100 virtual points
       expect(filtered.some(o => o.id === 'offering3')).toBe(false); // 50 required, not enough
     });
 
-    it('should show offerings accessible with VND for admin role', () => {
+    test('should show offerings accessible with VND for admin role', () => {
       const matrix = createAccessControlMatrix('clan_admin', 'testuser');
       const filtered = filterOfferingsByAccess(mockOfferings, matrix, 0);
       expect(filtered.some(o => o.id === 'offering1')).toBe(true); // Can buy with VND
     });
 
-    it('should hide offerings that require more points than user has', () => {
+    test('should hide offerings that require more points than user has', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const filtered = filterOfferingsByAccess(mockOfferings, matrix, 49);
       expect(filtered.some(o => o.id === 'offering1')).toBe(false); // Requires 100
     });
 
-    it('should show nothing for guest role', () => {
+    test('should show nothing for guest role', () => {
       const matrix = createAccessControlMatrix('guest', 'testuser');
       const filtered = filterOfferingsByAccess(mockOfferings, matrix, 1000);
       expect(filtered.length).toBe(0);
@@ -231,31 +280,31 @@ describe('Access Control Matrix', () => {
   });
 
   describe('filterMapLocationsByAccess', () => {
-    it('should hide gravesite coordinates for unauthorized users', () => {
+    test('should hide gravesite coordinates for unauthorized users', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const filtered = filterMapLocationsByAccess(mockMapLocations, matrix);
       expect(filtered.some(l => l.id === 'loc1')).toBe(false); // Hidden gravesite
     });
 
-    it('should show gravesite coordinates for admin users', () => {
+    test('should show gravesite coordinates for admin users', () => {
       const matrix = createAccessControlMatrix('clan_admin', 'testuser');
       const filtered = filterMapLocationsByAccess(mockMapLocations, matrix);
       expect(filtered.some(l => l.id === 'loc1')).toBe(true); // Visible gravesite
     });
 
-    it('should hide heritage site images for unauthorized users', () => {
+    test('should hide heritage site images for unauthorized users', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const filtered = filterMapLocationsByAccess(mockMapLocations, matrix);
       expect(filtered.some(l => l.id === 'loc3')).toBe(false); // Hidden heritage site
     });
 
-    it('should show all locations for admin users', () => {
+    test('should show all locations for admin users', () => {
       const matrix = createAccessControlMatrix('clan_admin', 'testuser');
       const filtered = filterMapLocationsByAccess(mockMapLocations, matrix);
       expect(filtered.length).toBe(3); // All locations visible
     });
 
-    it('should always show ancestral hall', () => {
+    test('should always show ancestral hall', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const filtered = filterMapLocationsByAccess(mockMapLocations, matrix);
       expect(filtered.some(l => l.id === 'loc2')).toBe(true); // Always visible
@@ -263,19 +312,19 @@ describe('Access Control Matrix', () => {
   });
 
   describe('getVisiblePlacementSlots', () => {
-    it('should hide slots for users without hall access', () => {
+    test('should hide slots for users without hall access', () => {
       const matrix = createAccessControlMatrix('guest', 'testuser');
       const visible = getVisiblePlacementSlots(mockSlots, matrix);
       expect(visible.length).toBe(0);
     });
 
-    it('should show slots for users with hall access', () => {
+    test('should show slots for users with hall access', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const visible = getVisiblePlacementSlots(mockSlots, matrix);
       expect(visible.length).toBe(3); // All slots visible
     });
 
-    it('should hide slots not linked to user\'s family line', () => {
+    test('should hide slots not linked to user\'s family line', () => {
       const matrix = createAccessControlMatrix('member', 'testuser');
       const visible = getVisiblePlacementSlots(
         mockSlots,
@@ -287,7 +336,7 @@ describe('Access Control Matrix', () => {
       expect(visible.some(s => s.id === 'slot2')).toBe(true); // Linked to unit2
     });
 
-    it('should show unlinked slots for admin users', () => {
+    test('should show unlinked slots for admin users', () => {
       const matrix = createAccessControlMatrix('clan_admin', 'testuser');
       const visible = getVisiblePlacementSlots(
         mockSlots,
@@ -300,22 +349,22 @@ describe('Access Control Matrix', () => {
   });
 
   describe('isFamilyRelated', () => {
-    it('should return true for same unit', () => {
+    test('should return true for same unit', () => {
       const isRelated = isFamilyRelated(mockUnits[0], 'unit1', mockUnits);
       expect(isRelated).toBe(true);
     });
 
-    it('should return true for parent relationship', () => {
+    test('should return true for parent relationship', () => {
       const isRelated = isFamilyRelated(mockUnits[1], 'unit1', mockUnits);
       expect(isRelated).toBe(true); // unit2's parent is unit1
     });
 
-    it('should return true for child relationship', () => {
+    test('should return true for child relationship', () => {
       const isRelated = isFamilyRelated(mockUnits[0], 'unit2', mockUnits);
       expect(isRelated).toBe(true); // unit1 has child unit2
     });
 
-    it('should return true for sibling relationship', () => {
+    test('should return true for sibling relationship', () => {
       // Create another child of unit1
       const unit3 = {
         ...mockUnits[1],
@@ -327,7 +376,7 @@ describe('Access Control Matrix', () => {
       expect(isRelated).toBe(true); // unit2 and unit3 are siblings
     });
 
-    it('should return false for unrelated units', () => {
+    test('should return false for unrelated units', () => {
       const unrelatedUnit = {
         ...mockUnits[0],
         uid: 'unrelated',
@@ -339,12 +388,12 @@ describe('Access Control Matrix', () => {
       expect(isRelated).toBe(false);
     });
 
-    it('should handle missing units gracefully', () => {
+    test('should handle missing units gracefully', () => {
       const isRelated = isFamilyRelated(mockUnits[0], 'nonexistent', mockUnits);
       expect(isRelated).toBe(false);
     });
 
-    it('should handle null parentUid gracefully', () => {
+    test('should handle null parentUid gracefully', () => {
       const unitWithNoParent = {
         ...mockUnits[0],
         uid: 'no-parent',

@@ -3,9 +3,6 @@ import { Menu, X } from 'lucide-react';
 import type { AppLanguage } from '../types/genealogy';
 import { UI_LABELS } from '../utils/p0p1p2AndDashboard';
 import { SkipToContent } from './ui/Accessibility';
-import { Menu, X } from 'lucide-react';
-import type { AppLanguage } from '../types/genealogy';
-import { UI_LABELS } from '../utils/p0p1p2AndDashboard';
 
 export type NavTab =
   | 'dashboard'

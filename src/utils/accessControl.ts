@@ -96,7 +96,17 @@ export function filterMapLocationsByAccess(
       return false;
     }
 
-    return true;
+    // Always show ancestral hall and public locations
+    if (location.locationType === 'ancestral_hall' || location.privacy === 'public') {
+      return true;
+    }
+
+    // Show family-only locations to family members
+    if (location.privacy === 'family' && accessControl.canViewContactInfo) {
+      return true;
+    }
+
+    return false;
   });
 }
 
@@ -112,21 +122,29 @@ export function getVisiblePlacementSlots(
       return false;
     }
 
-    // Show slots linked to user's family line
+    // For unlinked slots, only show to admin users
+    if (!slot.linkedUnitUid) {
+      return accessControl.canViewGraveCoords || accessControl.canViewTombstoneImages;
+    }
+
+    // For linked slots, check if user has permission to view linked slots
     if (slot.linkedUnitUid && accessControl.canViewLinkedSlots) {
       if (userUnitUid) {
         const userUnit = allUnits.find(u => u.uid === userUnitUid);
         if (userUnit) {
-          // Check if this slot is linked to user or their ancestors
+          // Check if this slot is linked to user or their family
           const isLinked = isFamilyRelated(userUnit, slot.linkedUnitUid, allUnits);
-          if (!isLinked && !accessControl.canViewGraveCoords) {
-            return false;
+          if (isLinked) {
+            return true;
           }
         }
       }
+      // If no user unit or not family related, don't show
+      return false;
     }
 
-    return true;
+    // Default: don't show linked slots if no view permission
+    return false;
   });
 }
 
@@ -141,8 +159,8 @@ export function isFamilyRelated(unit: ClanUnit, targetUid: string, allUnits: Cla
   const hasChild = allUnits.some(u => u.parentUid === unit.uid && u.uid === targetUid);
   if (hasChild) return true;
 
-  // Check if target is spouse
-  if (unit.husband?.name === targetUid || unit.wives?.some(w => w.name === targetUid)) return true;
+  // Check if target is spouse (compare uids, not names)
+  if (unit.wives.some(w => w.uid === targetUid)) return true;
 
   // Check ancestors recursively
   if (unit.parentUid) {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 
 // Mock Tailwind CSS classes for testing
 const mockTailwindClasses = {
@@ -46,7 +46,7 @@ describe('Advanced Responsive Design Tests', () => {
     } as any;
   });
 
-  it('should have all required responsive classes defined', () => {
+  test('should have all required responsive classes defined', () => {
     // Test all responsive classes used in components
     const responsiveClasses = [
       'container', 'mx-auto', 'p-4',
@@ -64,7 +64,7 @@ describe('Advanced Responsive Design Tests', () => {
     });
   });
 
-  it('should properly simulate breakpoint changes', () => {
+  test('should properly simulate breakpoint changes', () => {
     mockViewports.forEach(viewport => {
       // Mock viewport size
       Object.defineProperty(window, 'innerWidth', {
@@ -89,7 +89,7 @@ describe('Advanced Responsive Design Tests', () => {
     });
   });
 
-  it('should return correct breakpoint for different widths', () => {
+  test('should return correct breakpoint for different widths', () => {
     const getBreakpoint = (width: number) => {
       if (width < 640) return 'xs';
       if (width < 768) return 'sm';
@@ -105,7 +105,7 @@ describe('Advanced Responsive Design Tests', () => {
     expect(getBreakpoint(1536)).toBe('xl');
   });
 
-  it('should calculate correct grid columns for different breakpoints', () => {
+  test('should calculate correct grid columns for different breakpoints', () => {
     const getGridCols = (width: number) => {
       if (width >= 1024) return 4; // lg:grid-cols-4
       if (width >= 768) return 3; // md:grid-cols-3
@@ -119,7 +119,7 @@ describe('Advanced Responsive Design Tests', () => {
     expect(getGridCols(1024)).toBe(4);
   });
 
-  it('should calculate correct text sizes for different breakpoints', () => {
+  test('should calculate correct text sizes for different breakpoints', () => {
     const getTextSize = (width: number) => {
       if (width >= 1024) return 'text-4xl';
       if (width >= 768) return 'text-3xl';
@@ -131,7 +131,7 @@ describe('Advanced Responsive Design Tests', () => {
     expect(getTextSize(1024)).toBe('text-4xl');
   });
 
-  it('should return correct flex direction for different breakpoints', () => {
+  test('should return correct flex direction for different breakpoints', () => {
     const getFlexDirection = (width: number) => {
       return width >= 640 ? 'flex-row' : 'flex-col';
     };
@@ -141,7 +141,7 @@ describe('Advanced Responsive Design Tests', () => {
     expect(getFlexDirection(1024)).toBe('flex-row');
   });
 
-  it('should validate responsive utility classes exist', () => {
+  test('should validate responsive utility classes exist', () => {
     // Test common responsive utilities
     const utilities = [
       'container mx-auto',
@@ -163,7 +163,7 @@ describe('Advanced Responsive Design Tests', () => {
     });
   });
 
-  it('should handle different device orientations', () => {
+  test('should handle different device orientations', () => {
     // Test portrait orientations
     const portraitViewports = [
       { width: 375, height: 667, name: 'iPhone SE' },

@@ -61,6 +61,7 @@ import type {
 import type { KmlStagingCandidate } from '../utils/googleMyMapsKml';
 import type { NavTab } from './Header';
 import { ClanCustomMap } from './ClanCustomMap';
+import { UI_LABELS } from '../utils/p0p1p2AndDashboard';
 import { formatPersonDisplayName } from '../utils/genealogyParser';
 import {
   computeDashboardMetrics,
@@ -1476,7 +1477,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 onClick={() => onJumpToTab(tab as any)}
                 className="px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap"
               >
-                {UI_LABELS[language].nav[tab as any]}
+                {UI_LABELS[language].nav[tab as keyof typeof UI_LABELS['vi']['nav']]}
               </button>
             ))}
           </div>

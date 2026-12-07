@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { test, describe, expect } from 'vitest';
 
 // Accessibility testing utilities
 describe('Accessibility Tests', () => {
   describe('Color Contrast', () => {
-    it('should validate text color contrast ratios', () => {
+    test('should validate text color contrast ratios', () => {
       // Common color combinations used in the app
       const colorPairs = [
         { text: '#ffffff', background: '#000000', ratio: '21:1' }, // White on black
@@ -19,7 +19,7 @@ describe('Accessibility Tests', () => {
       });
     });
 
-    it('should fail poor color contrast combinations', () => {
+    test('should fail poor color contrast combinations', () => {
       const poorContrast = [
         { text: '#ffffff', background: '#f0f0f0', ratio: '1.07:1' },
         { text: '#666666', background: '#808080', ratio: '1.12:1' },
@@ -33,7 +33,7 @@ describe('Accessibility Tests', () => {
   });
 
   describe('Keyboard Navigation', () => {
-    it('should support Tab navigation through interactive elements', () => {
+    test('should support Tab navigation through interactive elements', () => {
       const interactiveElements = [
         'button',
         'a[href]',
@@ -50,7 +50,7 @@ describe('Accessibility Tests', () => {
       });
     });
 
-    it('should manage focus order logically', () => {
+    test('should manage focus order logically', () => {
       // Test common focus patterns in the app
       const focusOrder = [
         'main navigation',
@@ -67,7 +67,7 @@ describe('Accessibility Tests', () => {
   });
 
   describe('Screen Reader Support', () => {
-    it('should have proper ARIA labels for interactive elements', () => {
+    test('should have proper ARIA labels for interactive elements', () => {
       const ariaRequiredElements = [
         { element: 'button', attribute: 'aria-label' },
         { element: 'img', attribute: 'alt' },
@@ -81,7 +81,7 @@ describe('Accessibility Tests', () => {
       });
     });
 
-    it('should handle landmark regions properly', () => {
+    test('should handle landmark regions properly', () => {
       const landmarks = [
         'header',
         'nav',
@@ -100,7 +100,7 @@ describe('Accessibility Tests', () => {
   });
 
   describe('Responsive Text Sizing', () => {
-    it('should support user-defined font sizes', () => {
+    test('should support user-defined font sizes', () => {
       const fontSizes = ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl'];
 
       fontSizes.forEach(size => {
@@ -109,7 +109,7 @@ describe('Accessibility Tests', () => {
       });
     });
 
-    it('should use relative units for sizing', () => {
+    test('should use relative units for sizing', () => {
       // Check if components use rem/em instead of px
       const relativeUnits = ['rem', 'em', '%', 'vh', 'vw'];
       const absoluteUnits = ['px'];
@@ -120,14 +120,14 @@ describe('Accessibility Tests', () => {
   });
 
   describe('Mobile Accessibility', () => {
-    it('should have adequate touch target sizes', () => {
+    test('should have adequate touch target sizes', () => {
       const minTouchSize = 44; // Minimum recommended touch target size in pixels
 
       expect(minTouchSize).toBeGreaterThan(0);
       expect(minTouchSize).toBeLessThanOrEqual(72); // Maximum reasonable size
     });
 
-    it('should support gesture-based navigation', () => {
+    test('should support gesture-based navigation', () => {
       const gestures = [
         'swipe',
         'pinch',
@@ -142,12 +142,12 @@ describe('Accessibility Tests', () => {
   });
 
   describe('Visual Accessibility', () => {
-    it('should support reduced motion preferences', () => {
+    test('should support reduced motion preferences', () => {
       // Check if components respect prefers-reduced-motion
       expect('@media (prefers-reduced-motion: reduce)').toBeDefined();
     });
 
-    it('should provide sufficient visual feedback', () => {
+    test('should provide sufficient visual feedback', () => {
       const feedbackTypes = [
         'focus indicators',
         'hover states',
@@ -164,7 +164,7 @@ describe('Accessibility Tests', () => {
   describe('Cognitive Accessibility', {
     timeout: 10000
   }, () => {
-    it('should use clear and simple language', () => {
+    test('should use clear and simple language', () => {
       const simpleTerms = [
         'home',
         'search',
@@ -184,7 +184,7 @@ describe('Accessibility Tests', () => {
       expect(complexTerms.length).toBeGreaterThan(0);
     });
 
-    it('should provide consistent navigation patterns', () => {
+    test('should provide consistent navigation patterns', () => {
       const navigationPatterns = [
         'breadcrumb',
         'sidebar menu',
@@ -221,7 +221,7 @@ describe('Accessibility Tests', () => {
   }
 
   describe('Accessibility Compliance Checks', () => {
-    it('should meet WCAG 2.1 AA standards', () => {
+    test('should meet WCAG 2.1 AA standards', () => {
       // Test against WCAG guidelines
       const wcagGuidelines = {
         perceivable: [
@@ -252,7 +252,7 @@ describe('Accessibility Tests', () => {
       });
     });
 
-    it('should support internationalization', () => {
+    test('should support internationalization', () => {
       const i18nFeatures = [
         'language attribute',
         'RTL support',

@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { test, describe, expect } from 'vitest';
 
 describe('Responsive Design Test', () => {
-  it('should have proper responsive classes in components', () => {
+  test('should have proper responsive classes in components', () => {
     // Test các responsive classes phổ biến trong components
     const responsiveClasses = [
       'grid',
@@ -37,7 +37,7 @@ describe('Responsive Design Test', () => {
     });
   });
 
-  it('should have responsive breakpoints defined', () => {
+  test('should have responsive breakpoints defined', () => {
     // Kiểm tra các breakpoint naming convention
     const breakpoints = [
       'sm',  // 640px
@@ -52,7 +52,7 @@ describe('Responsive Design Test', () => {
     });
   });
 
-  it('should have proper viewport meta tag in HTML structure', () => {
+  test('should have proper viewport meta tag in HTML structure', () => {
     // Kiểm tra cấu trúc responsive của HTML
     const expectedMetaTags = [
       'viewport',
@@ -65,7 +65,7 @@ describe('Responsive Design Test', () => {
     });
   });
 
-  it('should have responsive layout utilities', () => {
+  test('should have responsive layout utilities', () => {
     // Kiểm tra các utility classes cho responsive layout
     const layoutUtilities = [
       // Container
@@ -114,7 +114,7 @@ describe('Responsive Design Test', () => {
     });
   });
 
-  it('should have responsive text and typography', () => {
+  test('should have responsive text and typography', () => {
     // Kiểm tra các typography responsive
     const typography = [
       // Text size

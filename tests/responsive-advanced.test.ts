@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach } from 'vitest';
 
 // Mock Tailwind CSS classes for testing
 const mockTailwindClasses = {
@@ -23,7 +23,7 @@ const mockTailwindClasses = {
   'px-4': 'px-4',
   'py-2': 'py-2',
   'bg-blue-500': 'bg-blue-500',
-  'text-white': 'text-white',
+  'text-whteste': 'text-whteste',
   'border': 'border',
   'border-gray-300': 'border-gray-300'
 };
@@ -55,7 +55,7 @@ describe('Advanced Responsive Design Tests', () => {
       'sm:grid-cols-2', 'md:grid-cols-3', 'lg:grid-cols-4',
       'gap-4', 'bg-gray-200', 'rounded',
       'mt-8', 'flex', 'flex-col', 'sm:flex-row',
-      'px-4', 'py-2', 'bg-blue-500', 'text-white',
+      'px-4', 'py-2', 'bg-blue-500', 'text-whteste',
       'border', 'border-gray-300'
     ];
 
@@ -141,9 +141,9 @@ describe('Advanced Responsive Design Tests', () => {
     expect(getFlexDirection(1024)).toBe('flex-row');
   });
 
-  test('should validate responsive utility classes exist', () => {
-    // Test common responsive utilities
-    const utilities = [
+  test('should validate responsive utiltesty classes exist', () => {
+    // Test common responsive utiltesties
+    const utiltesties = [
       'container mx-auto',
       'max-w-screen-sm',
       'max-w-screen-md',
@@ -158,14 +158,14 @@ describe('Advanced Responsive Design Tests', () => {
       'gap-1', 'gap-2', 'gap-3', 'gap-4'
     ];
 
-    utilities.forEach(utility => {
-      expect(utility).toBeDefined();
+    utiltesties.forEach(utiltesty => {
+      expect(utiltesty).toBeDefined();
     });
   });
 
   test('should handle different device orientations', () => {
-    // Test portrait orientations
-    const portraitViewports = [
+    // Test portratest orientations
+    const portratestViewports = [
       { width: 375, height: 667, name: 'iPhone SE' },
       { width: 414, height: 896, name: 'iPhone 11' },
       { width: 360, height: 780, name: 'Galaxy S10' }
@@ -178,14 +178,14 @@ describe('Advanced Responsive Design Tests', () => {
       { width: 2560, height: 1440, name: 'Desktop landscape' }
     ];
 
-    portraitViewports.forEach(viewport => {
+    portratestViewports.forEach(viewport => {
       Object.defineProperty(window, 'innerWidth', {
         writable: true,
         configurable: true,
         value: viewport.width,
       });
       expect(window.innerWidth < window.innerHeight).toBe(true);
-      expect(viewport.name).toContain('portrait');
+      expect(viewport.name).toContain('portratest');
     });
 
     landscapeViewports.forEach(viewport => {

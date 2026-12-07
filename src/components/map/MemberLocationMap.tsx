@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { MapPin, Users, Search, Filter, X, Plus, Edit, Eye } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { MapPin, Users, Search, Filter, X, Plus, Edit, Eye, Navigation } from 'lucide-react';
 import {
   MemberLocation,
   MemberLocationDetail,
@@ -7,24 +7,53 @@ import {
   MapSearchFilters,
   MapAccessControlMatrix
 } from '../../types/mapMember';
+import {
+  UnifiedLocation,
+  UnifiedAccessControlMatrix,
+  UnifiedSearchFilters,
+  MapNavigationEvent
+} from '../../types/unifiedMap';
 import { MemberLocationCard } from './MemberLocationCard';
 import { MemberLocationEditor } from './MemberLocationEditor';
 
 interface MemberLocationMapProps {
+  // Original props (backward compatibility)
   member: MemberLocation;
   userMatrix: MapAccessControlMatrix;
   userUid: string;
   userRole: string;
   className?: string;
+
+  // New unified props
+  locations?: Array<UnifiedLocation | MemberLocationDetail>;
+  filters?: UnifiedSearchFilters;
+  onFiltersChange?: (filters: Partial<UnifiedSearchFilters>) => void;
+  onLocationSelect?: (locationId: string, memberId?: string) => void;
+  onNavigate?: (view: string, locationId?: string, memberId?: string) => void;
+  currentView?: string;
+  selectedLocation?: string | null;
+  selectedMember?: string | null;
 }
 
 export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
+  // Original props
   member,
   userMatrix,
   userUid,
   userRole,
   className = '',
+
+  // New unified props
+  locations = [],
+  filters: unifiedFilters,
+  onFiltersChange,
+  onLocationSelect,
+  onNavigate,
+  currentView = 'member_location',
+  selectedLocation: propSelectedLocation,
+  selectedMember: propSelectedMember,
 }) => {
+  // Local state
   const [selectedLocation, setSelectedLocation] = useState<MemberLocationDetail | null>(null);
   const [editingLocation, setEditingLocation] = useState<MemberLocationDetail | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -36,27 +65,76 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
     showUnverified: true,
   });
 
-  // Mock data - in real implementation, this would come from props or API
-  const mockLocations: MapLocationWithMember[] = [
+  // Use provided filters or fall back to defaults
+  const effectiveFilters = unifiedFilters || {
+    showLiving: true,
+    showDeceased: true,
+    showVerified: true,
+    showUnverified: true,
+    searchTerm: '',
+    branchId: undefined,
+    generation: undefined,
+  };
+
+  // Handle location selection with navigation
+  const handleLocationSelect = useCallback((locationId: string, memberId?: string) => {
+    setSelectedLocation(locationId as any);
+    if (onLocationSelect) {
+      onLocationSelect(locationId, memberId);
+    }
+  }, [onLocationSelect]);
+
+  // Handle navigation to other views
+  const handleNavigate = useCallback((view: string, locationId?: string, memberId?: string) => {
+    if (onNavigate) {
+      onNavigate(view, locationId, memberId);
+    }
+  }, [onNavigate]);
+
+  // Handle filter changes
+  const handleFilterChange = useCallback((newFilters: Partial<MapSearchFilters>) => {
+    const updatedFilters = { ...filters, ...newFilters };
+    setFilters(updatedFilters);
+
+    if (onFiltersChange) {
+      // Convert MapSearchFilters to UnifiedSearchFilters
+      const unifiedFilters: Partial<UnifiedSearchFilters> = {
+        searchTerm: updatedFilters.searchTerm,
+        showLiving: updatedFilters.showLiving,
+        showDeceased: updatedFilters.showDeceased,
+        showVerified: updatedFilters.showVerified,
+        showUnverified: updatedFilters.showUnverified,
+        branchId: updatedFilters.branchId,
+        generation: updatedFilters.generation,
+      };
+      onFiltersChange(unifiedFilters);
+    }
+  }, [filters, onFiltersChange]);
+
+  // Mock data for fallback
+  const mockLocations: Array<UnifiedLocation | MemberLocationDetail> = [
     {
       id: 'loc1',
       title: 'Nguyễn Văn A',
-      layer: 'thanh_vien',
+      layer: 'thanh_vien' as any,
       locationType: 'gravesite',
       branchId: 'main',
-      branchScope: 'main',
       areaLabel: '第一世',
       generation: 1,
       address: 'Nghĩa trang Liễu Giai',
       description: 'Nơi an nghỉ của ông',
-      privacy: 'family',
+      privacy: 'family' as any,
       linkedUnitUid: 'member1',
       linkedPersonName: 'Nguyễn Văn A',
       isSamplePlaceholder: false,
-      lat: 21.0278,
-      lng: 105.8342,
+      coordinates: {
+        lat: 21.0278,
+        lng: 105.8342,
+        precision: 'high' as any
+      },
       lastMileDirection: 'Bắc',
       verificationStatus: 'verified',
+      type: 'gravesite',
       memberInfo: {
         uid: 'member1',
         name: 'Nguyễn Văn A',
@@ -64,27 +142,29 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
         generationLabel: '第一世',
         branchId: 'main',
         branchName: 'Chi chính',
-        gender: 'male',
+        gender: 'male' as const,
         deceased: true,
       },
     },
     {
       id: 'loc2',
       title: 'Nguyễn Thị B',
-      layer: 'thanh_vien',
+      layer: 'thanh_vien' as any,
       locationType: 'residence',
       branchId: 'main',
-      branchScope: 'main',
       areaLabel: '第二世',
       generation: 2,
       address: '123 Đường Giải Phóng, Hà Nội',
       description: 'Nơi đang sinh sống',
-      privacy: 'public',
+      privacy: 'public' as any,
       linkedUnitUid: 'member2',
       linkedPersonName: 'Nguyễn Thị B',
       isSamplePlaceholder: false,
-      lat: 21.0285,
-      lng: 105.8402,
+      coordinates: {
+        lat: 21.0285,
+        lng: 105.8402,
+        precision: 'high' as any
+      },
       lastMileDirection: 'Đông',
       verificationStatus: 'verified',
       memberInfo: {
@@ -94,37 +174,67 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
         generationLabel: '第二世',
         branchId: 'main',
         branchName: 'Chi chính',
-        gender: 'female',
+        gender: 'female' as const,
         deceased: false,
       },
     },
   ];
 
-  const filteredLocations = mockLocations.filter(location => {
-    // Apply search filter
-    if (searchTerm && !location.memberInfo.name.toLowerCase().includes(searchTerm.toLowerCase())) {
-      return false;
-    }
+  // Use provided locations or generate mock data
+  const displayLocations = locations.length > 0 ? locations : mockLocations;
 
-    // Apply visibility filters
-    if (filters.showDeceased === false && location.memberInfo.deceased) {
-      return false;
-    }
+  const filteredLocations = useMemo(() => {
+    const locationsToFilter = locations.length > 0 ? locations : mockLocations;
 
-    if (filters.showLiving === false && !location.memberInfo.deceased) {
-      return false;
-    }
+    return locationsToFilter.filter((location: any) => {
+      // Apply search filter
+      if (searchTerm) {
+        const term = searchTerm.toLowerCase();
+        const searchFields = [
+          location.memberInfo?.name || '',
+          location.title || '',
+          location.address || '',
+          location.provinceName || '',
+        ].join(' ').toLowerCase();
 
-    if (filters.showVerified === false && location.verificationStatus === 'verified') {
-      return false;
-    }
+        if (!searchFields.includes(term)) {
+          return false;
+        }
+      }
 
-    if (filters.showUnverified === false && location.verificationStatus !== 'verified') {
-      return false;
-    }
+      // Apply visibility filters
+      const isDeceased = location.memberInfo?.deceased || false;
+      const verificationStatus = location.verificationStatus || 'verified';
 
-    return true;
-  });
+      if (filters.showDeceased === false && isDeceased) {
+        return false;
+      }
+
+      if (filters.showLiving === false && !isDeceased) {
+        return false;
+      }
+
+      if (filters.showVerified === false && verificationStatus === 'verified') {
+        return false;
+      }
+
+      if (filters.showUnverified === false && verificationStatus !== 'verified') {
+        return false;
+      }
+
+      // Apply branch filter
+      if (effectiveFilters.branchId && location.branchId !== effectiveFilters.branchId) {
+        return false;
+      }
+
+      // Apply generation filter
+      if (effectiveFilters.generation !== undefined && location.generation !== effectiveFilters.generation) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [locations, searchTerm, filters, effectiveFilters]);
 
   const handleEdit = (location: MemberLocationDetail) => {
     setEditingLocation(location);
@@ -148,13 +258,28 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
       {/* Header */}
       <div className="bg-white border-b border-gray-200 p-4">
         <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900">
-              Bản đồ thành viên dòng họ
-            </h2>
-            <p className="text-sm text-gray-600">
-              {member.generationLabel} - {member.branchName}
-            </p>
+          <div className="flex items-center space-x-4">
+            <div>
+              <h2 className="text-xl font-semibold text-gray-900 flex items-center space-x-2">
+                <MapPin className="w-5 h-5" />
+                <span>Bản đồ thành viên dòng họ</span>
+              </h2>
+              <p className="text-sm text-gray-600">
+                {member.generationLabel} - {member.branchName}
+              </p>
+            </div>
+
+            {/* Navigation controls */}
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => handleNavigate('geographic_map')}
+                className="flex items-center space-x-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                title="Xem bản đồ địa lý"
+              >
+                <Navigation className="w-3 h-3" />
+                <span>Bản đồ địa lý</span>
+              </button>
+            </div>
           </div>
 
           {userMatrix.canEditLocations && (
@@ -217,7 +342,7 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
         </div>
 
         {/* Map markers - mock representation */}
-        {filteredLocations.map((location, index) => (
+        {filteredLocations.map((location: any, index: number) => (
           <div
             key={location.id}
             className="absolute cursor-pointer group"
@@ -225,8 +350,7 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
               left: `${(index * 30) % 80 + 10}%`,
               top: `${(index * 25) % 60 + 20}%`,
             }}
-            onClick={() => setSelectedLocation(location.memberInfo.deceased ?
-              mockLocations.find(l => l.id === location.id)?.locationDetail || null : null)}
+            onClick={() => setSelectedLocation(location)}
           >
             <div className="relative">
               <div className={`w-4 h-4 rounded-full border-2 border-white shadow-lg ${
@@ -267,18 +391,18 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
             <p>Không tìm thấy địa điểm nào</p>
           </div>
         ) : (
-          filteredLocations.map((location) => (
+          filteredLocations.map((location: any) => (
             <MemberLocationCard
               key={location.id}
               member={member}
-              location={location.memberInfo.deceased ?
-                mockLocations.find(l => l.id === location.id)?.locationDetail || {} as any :
-                {} as any}
+              location={location}
               userRole={userRole}
               userUid={userUid}
               onEdit={handleEdit}
               onDelete={handleDelete}
               onViewDetails={(loc) => console.log('View details:', loc)}
+              isSelected={propSelectedLocation === location.id}
+              onSelect={() => handleLocationSelect(location.id, location.linkedUnitUid)}
             />
           ))
         )}

@@ -48,8 +48,8 @@ export interface MemberLocationDetail {
 
   // Coordinates
   coordinates?: {
-    latitude: number;
-    longitude: number;
+    lat: number;
+    lng: number;
     precision: 'high' | 'medium' | 'low' | 'unknown';
   };
 

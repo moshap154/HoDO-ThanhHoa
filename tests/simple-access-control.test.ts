@@ -52,11 +52,11 @@ const mockOfferings: OfferingItem[] = [
   {
     id: 'offering1',
     name: 'Hòa bình',
-    category: 'basic',
+    category: 'nhang' as const,
     virtualMeritCost: 10,
     realValueVnd: 100000,
     isFreeOption: false,
-    visualKind: 'incense_standing',
+    visualKind: 'incense_single' as const,
     shortDesc: 'Lễ vật bình thường',
     virtueMeaning: 'Gia hòa',
     durationHours: 24,
@@ -65,7 +65,7 @@ const mockOfferings: OfferingItem[] = [
   {
     id: 'offering2',
     name: 'Tế lễ lớn',
-    category: 'special',
+    category: 'le_vat' as const,
     virtualMeritCost: 0,
     realValueVnd: 500000,
     isFreeOption: true,
@@ -82,8 +82,8 @@ const mockLocations: MapLocationItem[] = [
     id: 'loc1',
     locationType: 'gravesite',
     privacy: 'family',
-    latitude: 20.5,
-    longitude: 105.8,
+    lat: 20.5,
+    lng: 105.8,
     displayTitle: 'Mồ mả tổ tiên',
     description: 'Nơi an nghỉ của cha ông',
     isSamplePlaceholder: false

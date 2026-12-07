@@ -11,6 +11,8 @@ interface MemberLocationCardProps {
   onEdit?: (location: MemberLocationDetail) => void;
   onDelete?: (locationId: string) => void;
   onViewDetails?: (location: MemberLocationDetail) => void;
+  isSelected?: boolean;
+  onSelect?: () => void;
 }
 
 export const MemberLocationCard: React.FC<MemberLocationCardProps> = ({
@@ -21,6 +23,8 @@ export const MemberLocationCard: React.FC<MemberLocationCardProps> = ({
   onEdit,
   onDelete,
   onViewDetails,
+  isSelected,
+  onSelect,
 }) => {
   const [showActions, setShowActions] = useState(false);
 
@@ -92,7 +96,7 @@ export const MemberLocationCard: React.FC<MemberLocationCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-4 border border-gray-200 hover:shadow-lg transition-shadow">
+    <div className={`bg-white rounded-lg shadow-md p-4 border border-gray-200 hover:shadow-lg transition-shadow relative group ${isSelected ? 'ring-2 ring-blue-500' : ''}`}>
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center space-x-3">
@@ -143,7 +147,7 @@ export const MemberLocationCard: React.FC<MemberLocationCardProps> = ({
 
         {location.coordinates && (
           <div className="mt-2 text-xs text-gray-500">
-            Tọa độ: {location.coordinates.latitude}, {location.coordinates.longitude}
+            Tọa độ: {location.coordinates.lat}, {location.coordinates.lng}
             <span className="ml-2">
               ({location.coordinates.precision} precision)
             </span>
@@ -227,6 +231,29 @@ export const MemberLocationCard: React.FC<MemberLocationCardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Selection indicator */}
+      {isSelected && (
+        <div className="absolute inset-0 border-2 border-blue-500 rounded-lg pointer-events-none">
+          <div className="absolute -top-1 -left-1 w-3 h-3 bg-blue-500 rounded-tl"></div>
+          <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-tr"></div>
+          <div className="absolute -bottom-1 -left-1 w-3 h-3 bg-blue-500 rounded-bl"></div>
+          <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-blue-500 rounded-br"></div>
+        </div>
+      )}
+
+      {/* Select button */}
+      {onSelect && (
+        <button
+          onClick={onSelect}
+          className="absolute top-2 right-2 p-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors opacity-0 group-hover:opacity-100"
+          title="Chọn vị trí"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 };

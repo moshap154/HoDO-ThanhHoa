@@ -76,11 +76,11 @@ export const MemberLocationEditor: React.FC<MemberLocationEditorProps> = ({
     }
 
     if (formData.coordinates) {
-      if (formData.coordinates.latitude < -90 || formData.coordinates.latitude > 90) {
-        newErrors.latitude = 'Vĩ độ phải nằm giữa -90 và 90';
+      if (formData.coordinates.lat < -90 || formData.coordinates.lat > 90) {
+        newErrors.lat = 'Vĩ độ phải nằm giữa -90 và 90';
       }
-      if (formData.coordinates.longitude < -180 || formData.coordinates.longitude > 180) {
-        newErrors.longitude = 'Kinh độ phải nằm giữa -180 và 180';
+      if (formData.coordinates.lng < -180 || formData.coordinates.lng > 180) {
+        newErrors.lng = 'Kinh độ phải nằm giữa -180 và 180';
       }
     }
 
@@ -103,7 +103,7 @@ export const MemberLocationEditor: React.FC<MemberLocationEditorProps> = ({
     onClose();
   };
 
-  const handleCoordinateChange = (field: 'latitude' | 'longitude', value: string) => {
+  const handleCoordinateChange = (field: 'lat' | 'lng', value: string) => {
     const numValue = parseFloat(value);
     if (!isNaN(numValue)) {
       setFormData(prev => ({
@@ -247,13 +247,13 @@ export const MemberLocationEditor: React.FC<MemberLocationEditorProps> = ({
                 <input
                   type="number"
                   step="any"
-                  value={formData.coordinates?.latitude || ''}
-                  onChange={(e) => handleCoordinateChange('latitude', e.target.value)}
+                  value={formData.coordinates?.lat || ''}
+                  onChange={(e) => handleCoordinateChange('lat', e.target.value)}
                   className="w-full p-2 border border-gray-300 rounded-lg"
                   placeholder="21.0278"
                 />
-                {errors.latitude && (
-                  <p className="text-sm text-red-600 mt-1">{errors.latitude}</p>
+                {errors.lat && (
+                  <p className="text-sm text-red-600 mt-1">{errors.lat}</p>
                 )}
               </div>
 
@@ -262,13 +262,13 @@ export const MemberLocationEditor: React.FC<MemberLocationEditorProps> = ({
                 <input
                   type="number"
                   step="any"
-                  value={formData.coordinates?.longitude || ''}
-                  onChange={(e) => handleCoordinateChange('longitude', e.target.value)}
+                  value={formData.coordinates?.lng || ''}
+                  onChange={(e) => handleCoordinateChange('lng', e.target.value)}
                   className="w-full p-2 border border-gray-300 rounded-lg"
                   placeholder="105.8342"
                 />
-                {errors.longitude && (
-                  <p className="text-sm text-red-600 mt-1">{errors.longitude}</p>
+                {errors.lng && (
+                  <p className="text-sm text-red-600 mt-1">{errors.lng}</p>
                 )}
               </div>
             </div>

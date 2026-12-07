@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useCallback } from 'react';
 import {
   BarChart3,
   Check,
@@ -18,6 +18,9 @@ import {
   Share2,
   Shield,
   Users,
+  ArrowLeft,
+  Grid,
+  Layers,
 } from 'lucide-react';
 import type {
   ClanMyMapConfig,
@@ -28,6 +31,19 @@ import type {
   PrivacyLevel,
   RoleId,
 } from '../types/genealogy';
+import type {
+  UnifiedLocation,
+  MemberLocationDetail,
+  UnifiedAccessControlMatrix,
+  UnifiedSearchFilters,
+  MapNavigationEvent,
+  MapNavigationState
+} from '../types/unifiedMap';
+import {
+  createUnifiedMapUtils,
+  searchUnifiedLocations,
+  clanUnitToMemberLocation
+} from '../utils/unifiedMapUtils';
 import {
   buildClanMapDataset,
   CENTRAL_HIGHLANDS_GUIDE_PATH,
@@ -60,6 +76,7 @@ import { GoogleMyMapsPanel } from './GoogleMyMapsPanel';
 import { SmartLocationWizard } from './SmartLocationWizard';
 
 export interface ClanCustomMapProps {
+  // Original props (backward compatibility)
   units: ClanUnit[];
   mapLocations: MapLocationItem[];
   locationDrafts?: MapLocationItem[];
@@ -105,6 +122,17 @@ export interface ClanCustomMapProps {
     count: number;
   }) => void;
   onQuickIncense?: (uid: string) => void;
+
+  // New unified props
+  currentView?: string;
+  selectedLocation?: string | null;
+  selectedMember?: string | null;
+  onLocationSelect?: (locationId: string, memberId?: string) => void;
+  onMapInteraction?: (event: MapNavigationEvent) => void;
+  mapZoom?: number;
+  mapPan?: { x: number; y: number };
+  setMapZoom?: (zoom: number) => void;
+  setMapPan?: (pan: { x: number; y: number }) => void;
 }
 
 const ERA_OPTIONS = [
@@ -130,6 +158,7 @@ function matchesEraFilter(
 }
 
 export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
+  // Original props
   units,
   mapLocations,
   locationDrafts = [],
@@ -152,7 +181,33 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
   onStageKmlProposals,
   onAuditKmlExport,
   onQuickIncense,
+
+  // New unified props
+  currentView = 'geographic_map',
+  selectedLocation,
+  selectedMember,
+  onLocationSelect,
+  onMapInteraction,
+  mapZoom = 1,
+  mapPan = { x: 0, y: 0 },
+  setMapZoom,
+  setMapPan,
 }) => {
+  // Initialize unified utilities
+  const utils = createUnifiedMapUtils();
+
+  // Create unified access matrix
+  const unifiedMatrix = useMemo(() =>
+    utils.createUnifiedAccessMatrix(activeRole, activeUnitUid || '', [], activeBranchScope),
+    [activeRole, activeUnitUid, activeBranchScope, utils]
+  );
+
+  // Convert units to unified locations
+  const unifiedLocations = useMemo(() =>
+    units.map(unit => clanUnitToMemberLocation(unit, units)),
+    [units]
+  );
+
   const perms = ROLE_PERMISSIONS[activeRole];
   const isGuest = activeRole === 'guest';
 
@@ -167,6 +222,46 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
     lng: number;
     provinceName: string;
   } | null>(null);
+
+  // Unified interaction handlers
+  const handleLocationSelect = useCallback((locationId: string, memberId?: string) => {
+    if (onLocationSelect) {
+      onLocationSelect(locationId, memberId);
+    }
+
+    // Update selected state
+    setSelectedPinId(locationId);
+    if (memberId) {
+      setSelectedRouteId(null); // Clear route selection when selecting a location
+    }
+  }, [onLocationSelect]);
+
+  const handleMapInteraction = useCallback((event: MapNavigationEvent) => {
+    if (onMapInteraction) {
+      onMapInteraction(event);
+    }
+
+    // Handle specific interaction types
+    switch (event.type) {
+      case 'zoom':
+        if (event.zoomLevel !== undefined && setMapZoom) {
+          setMapZoom(event.zoomLevel);
+        }
+        break;
+      case 'pan':
+        if (event.panOffset !== undefined && setMapPan) {
+          setMapPan(event.panOffset);
+        }
+        break;
+    }
+  }, [onMapInteraction, setMapZoom, setMapPan]);
+
+  const handleNavigateBack = useCallback(() => {
+    // Navigate back to unified map
+    if (onLocationSelect) {
+      onLocationSelect('', undefined);
+    }
+  }, [onLocationSelect]);
 
   const [visibleLayers, setVisibleLayers] = useState<Record<GeoLayerKey, boolean>>({
     que_quan: true,
@@ -368,6 +463,15 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
     setPickedCoords({ lat, lng, provinceName: nearest.name });
     setPickOnMapMode(false);
     setWizardOpen(true);
+
+    // Emit interaction event
+    if (onMapInteraction) {
+      handleMapInteraction({
+        type: 'click',
+        coordinates: { lat, lng },
+        timestamp: new Date().toISOString()
+      });
+    }
   };
 
   const localCemeteryPins = useMemo(() => {
@@ -1184,6 +1288,18 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
                                 ev.stopPropagation();
                                 setSelectedPinId(pin.id);
                                 setSelectedRouteId(null);
+
+                                // Handle unified location selection
+                                handleLocationSelect(pin.id, pin.linkedUnitUid);
+
+                                // Emit interaction event
+                                handleMapInteraction({
+                                  type: 'click',
+                                  locationId: pin.id,
+                                  memberId: pin.linkedUnitUid,
+                                  coordinates: pin.lat && pin.lng ? { lat: pin.lat, lng: pin.lng } : undefined,
+                                  timestamp: new Date().toISOString()
+                                });
                               }}
                             >
                               {isSelected && (

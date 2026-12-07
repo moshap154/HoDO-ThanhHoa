@@ -194,8 +194,8 @@ export function createMemberLocationFromClanUnit(
       id: `grave-${unit.uid}`,
       type: 'gravesite',
       coordinates: {
-        latitude: unit.residenceCoords.lat,
-        longitude: unit.residenceCoords.lng,
+        lat: unit.residenceCoords.lat,
+        lng: unit.residenceCoords.lng,
         precision: unit.residenceCoords.precision === 'exact' ? 'high' : 'medium',
       },
       description: unit.gravesiteNote || 'Nơi an nghỉ của tổ tiên',
@@ -366,10 +366,10 @@ export function validateLocationData(data: Partial<MemberLocationDetail>): {
   }
 
   if (data.coordinates) {
-    if (data.coordinates.latitude < -90 || data.coordinates.latitude > 90) {
+    if (data.coordinates.lat < -90 || data.coordinates.lat > 90) {
       errors.push('Latitude must be between -90 and 90');
     }
-    if (data.coordinates.longitude < -180 || data.coordinates.longitude > 180) {
+    if (data.coordinates.lng < -180 || data.coordinates.lng > 180) {
       errors.push('Longitude must be between -180 and 180');
     }
   }
@@ -400,8 +400,8 @@ export const mockMemberLocations: MemberLocation[] = [
         provinceName: 'Hà Nội',
         description: 'Nơi an nghỉ của ông',
         coordinates: {
-          latitude: 21.0278,
-          longitude: 105.8342,
+          lat: 21.0278,
+          lng: 105.8342,
           precision: 'high',
         },
         privacy: 'family',

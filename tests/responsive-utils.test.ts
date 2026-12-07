@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { vi } from 'vitest';
 // Mock DOM since we're in node environment
 global.document = {
@@ -10,7 +10,7 @@ global.document = {
   }
 } as any;
 
-// Mock the utilities inline to avoid import issues
+// Mock the utiltesties inline to avoid import issues
 const isInTheDocument = (element: Element | null): boolean => {
   return element !== null && (document as any).body.contains(element);
 };
@@ -29,7 +29,7 @@ const mockWindow = (width: number = 1024, height: number = 768) => {
   });
 };
 
-// Responsive test utility functions
+// Responsive test utiltesty functions
 export const testResponsiveBreakpoints = () => {
   const breakpoints = {
     sm: 640,
@@ -51,8 +51,8 @@ export const testResponsiveBreakpoints = () => {
   });
 };
 
-// Test responsive utilities
-describe('Responsive Utilities', () => {
+// Test responsive utiltesties
+describe('Responsive Utiltesties', () => {
   beforeEach(() => {
     // Setup: Reset window size before each test
     mockWindow(1024, 768);

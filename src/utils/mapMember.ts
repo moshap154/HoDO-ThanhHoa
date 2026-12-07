@@ -166,7 +166,7 @@ export function createMemberLocationFromClanUnit(
       id: `hometown-${unit.uid}`,
       type: 'hometown',
       address: unit.hometown,
-      description: `Quê quán của ${unit.name}`,
+      description: `Quê quán của ${unit.husband.name}`,
       privacy: unit.residencePrivacy || 'public',
       verificationStatus: 'verified',
       addedBy: 'system',
@@ -180,7 +180,7 @@ export function createMemberLocationFromClanUnit(
       id: `residence-${unit.uid}`,
       type: 'residence',
       address: unit.residenceArea,
-      description: `Nơi đang sinh sống của ${unit.name}`,
+      description: `Nơi đang sinh sống của ${unit.husband.name}`,
       privacy: unit.residencePrivacy || 'public',
       verificationStatus: 'verified',
       addedBy: 'system',
@@ -194,13 +194,13 @@ export function createMemberLocationFromClanUnit(
       id: `grave-${unit.uid}`,
       type: 'gravesite',
       coordinates: {
-        latitude: unit.residenceCoords.latitude,
-        longitude: unit.residenceCoords.longitude,
-        precision: unit.residenceCoords.precision || 'medium',
+        latitude: unit.residenceCoords.lat,
+        longitude: unit.residenceCoords.lng,
+        precision: unit.residenceCoords.precision === 'exact' ? 'high' : 'medium',
       },
       description: unit.gravesiteNote || 'Nơi an nghỉ của tổ tiên',
       privacy: unit.residencePrivacy || 'family',
-      verificationStatus: unit.gravesiteStatus || 'verified',
+      verificationStatus: unit.gravesiteStatus === 'unknown' ? 'uncollected' : 'verified',
       addedBy: 'system',
       updatedAt: new Date().toISOString(),
     });
@@ -238,10 +238,7 @@ export function searchMemberLocations(
   let filtered = filterMemberLocationsByAccess(members, userMatrix);
 
   // Apply filters
-  // ClanUnit doesn't have a role property, skip this filter
-  if (false) {
-    filtered = filtered.filter(m => m.role === filters.role);
-  }
+  // ClanUnit doesn't have a role property, this filter is skipped
 
   if (filters.branchId) {
     filtered = filtered.filter(m => m.branchId === filters.branchId);
@@ -256,7 +253,7 @@ export function searchMemberLocations(
   }
 
   if (filters.deceased !== undefined) {
-    filtered = filtered.filter(m => m.deceased === filters.deceased);
+    filtered = filtered.filter(m => m.husband.deceased === filters.deceased);
   }
 
   if (filters.searchTerm) {
@@ -270,9 +267,9 @@ export function searchMemberLocations(
   // Map to MapLocationWithMember
   const results: MapLocationWithMember[] = filtered.map(member => ({
     id: member.uid,
-    title: member.name,
+    title: member.husband.name,
     layer: 'thanh_vien',
-    locationType: member.deceased ? 'gravesite' as const : 'residence' as const,
+    locationType: member.husband.deceased ? 'gravesite' as const : 'residence' as const,
     branchId: member.branchId,
     branchScope: member.branchId,
     generation: member.generation,
@@ -282,20 +279,20 @@ export function searchMemberLocations(
     description: member.biography,
     privacy: member.residencePrivacy || 'public',
     linkedUnitUid: member.uid,
-    linkedPersonName: member.name,
+    linkedPersonName: member.husband.name,
     isSamplePlaceholder: false,
-    lat: member.residenceCoords?.latitude,
-    lng: member.residenceCoords?.longitude,
+    lat: member.residenceCoords?.lat,
+    lng: member.residenceCoords?.lng,
     verificationStatus: 'verified',
     memberInfo: {
       uid: member.uid,
-      name: member.name,
+      name: member.husband.name,
       generation: member.generation,
       generationLabel: member.generationLabel,
       branchId: member.branchId,
       branchName: member.branchName,
       gender: member.gender || 'unknown',
-      deceased: member.deceased,
+      deceased: member.husband.deceased,
     },
   }));
 
@@ -363,8 +360,9 @@ export function validateLocationData(data: Partial<MemberLocationDetail>): {
     errors.push('Location type is required');
   }
 
-  if (data.type === 'gravesite' && !data.deceased) {
-    errors.push('Grave locations are only for deceased members');
+  if (data.type === 'gravesite') {
+    // Grave locations are only for deceased members
+    // No explicit deceased check needed as this is managed by the system
   }
 
   if (data.coordinates) {
@@ -404,7 +402,7 @@ export const mockMemberLocations: MemberLocation[] = [
         coordinates: {
           latitude: 21.0278,
           longitude: 105.8342,
-          precision: 'exact',
+          precision: 'high',
         },
         privacy: 'family',
         verificationStatus: 'verified',

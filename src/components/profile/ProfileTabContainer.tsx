@@ -121,14 +121,14 @@ export function ProfileTabContainer({
           <MemberLocationMap
             member={{
               uid: unit.uid,
-              paperId: unit.id,
+              paperId: unit.paperId,
               name: unit.husband.name,
               generation: unit.generation,
               generationLabel: unit.generationLabel,
               branchId: unit.branchId,
               branchName: unit.branchName,
               gender: unit.gender || 'unknown',
-              deceased: unit.deceased,
+              deceased: unit.husband.deceased,
               locations: [], // In real implementation, get from props or API
               primaryLocation: undefined,
               privacy: {

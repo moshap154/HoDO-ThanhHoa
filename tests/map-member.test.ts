@@ -43,7 +43,7 @@ const mockClanUnit: ClanUnit = {
   graveCoords: {
     latitude: 21.0278,
     longitude: 105.8342,
-    precision: 'high',
+    precision: 'exact',
   },
   gravesiteNote: 'Nơi an nghỉ của ông',
   gravesiteStatus: 'verified',
@@ -97,7 +97,7 @@ describe('Member Location Visibility', () => {
   });
 
   test('member can view living person locations with family privacy', () => {
-    const livingUnit = { ...mockClanUnit, deceased: false, residencePrivacy: 'family' };
+    const livingUnit = { ...mockClanUnit, deceased: false, residencePrivacy: 'family' as const };
     const memberMatrix = createMapAccessControlMatrix('member', 'user1');
     const canView = canViewMemberLocation(livingUnit, memberMatrix);
 
@@ -105,7 +105,7 @@ describe('Member Location Visibility', () => {
   });
 
   test('member cannot view living person locations with clan privacy if not family', () => {
-    const livingUnit = { ...mockClanUnit, deceased: false, residencePrivacy: 'clan' };
+    const livingUnit = { ...mockClanUnit, deceased: false, residencePrivacy: 'clan_members' as const };
     const memberMatrix = createMapAccessControlMatrix('member', 'user1');
     const canView = canViewMemberLocation(livingUnit, memberMatrix, { uid: 'stranger' } as any);
 

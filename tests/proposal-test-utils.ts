@@ -173,11 +173,11 @@ export const generateMockProposal = (overrides: Partial<Proposal> = {}): Proposa
   branchId: 'main',
   branchName: 'Chi chính',
   beforeSnapshot: {
-    version: 1,
+    'version': '1',
     unitData: {} as ClanUnit,
   },
   afterSnapshot: {
-    version: 2,
+    'version': '2',
     unitData: {} as ClanUnit,
   },
   reviewNote: '',

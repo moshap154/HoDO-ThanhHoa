@@ -26,6 +26,7 @@ import type {
   OfferingItem,
   OfferingPaymentMethod,
   PlacedHallOffering,
+  PersonRecord,
 } from '../types/genealogy';
 import {
   getEligibleSlotsForItem,
@@ -52,6 +53,7 @@ interface AncestralHallArenaProps {
   activeRole?: string;
   activeUnitUid?: string;
   allUnits?: any[];
+  persons?: PersonRecord[];
   elderMode: boolean;
   reducedMotion: boolean;
   isOffline: boolean;
@@ -266,6 +268,23 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   const handlePlaceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePlacementSlot) return;
+
+    // Check if the linked member is deceased for offering placement
+    if (activePlacementSlot.linkedUnitUid) {
+      const linkedUnit = allUnits?.find(unit => unit.uid === activePlacementSlot.linkedUnitUid);
+      const linkedPerson = linkedUnit ?
+        (persons || []).find(person => person.unitUid === linkedUnit.uid) :
+        null;
+
+      // Only allow offering placement for deceased persons
+      if (linkedPerson && !linkedPerson.deceased) {
+        setActionFeedback({
+          type: 'error',
+          text: 'Không thể dâng lễ vật cho người đang sống. Chỉ có thể dâng lên bàn thờ cho người đã khuất.',
+        });
+        return;
+      }
+    }
 
     if (
       isOffline &&
@@ -1029,32 +1048,9 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
           {activeTab === 'catalog' && (
             <div className="space-y-4">
               <VirtualShop
-                offerings={OFFERING_CATALOG}
-                userVirtualPoints={wallet.virtualPointsBalance}
-                userVndBalance={wallet.vndPrepaidBalance}
-                userRole={activeRole || 'member' as any}
+                userId={activeUnitUid || ''}
                 userName={activeUserName}
-                userUnitUid={activeUnitUid || ''}
-                allUnits={allUnits || []}
-                onSelectItem={handleSelectCatalogItem}
-                onBuyWithVirtualPoints={(itemId) => {
-                  // Handle virtual points purchase
-                  const item = OFFERING_CATALOG.find(i => i.id === itemId);
-                  if (item && item.virtualMeritCost <= wallet.virtualPointsBalance) {
-                    setPaymentMethod('wallet_virtual');
-                    setSelectedItemId(item.id);
-                    setSelectedSlotId(eligibleSlots[0]?.id || selectedSlotId);
-                  }
-                }}
-                onBuyWithVnd={(itemId) => {
-                  // Handle VND purchase (mock)
-                  const item = OFFERING_CATALOG.find(i => i.id === itemId);
-                  if (item) {
-                    setPaymentMethod('wallet_vnd');
-                    setSelectedItemId(item.id);
-                    setSelectedSlotId(eligibleSlots[0]?.id || selectedSlotId);
-                  }
-                }}
+                userRole={activeRole || 'member'}
               />
 
               {/* Placement & Checkout Form */}

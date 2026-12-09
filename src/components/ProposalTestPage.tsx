@@ -79,11 +79,11 @@ const initialProposals: Proposal[] = [
     branchId: 'main',
     branchName: 'Chi chính',
     beforeSnapshot: {
-      version: 1,
+      'version': '1',
       unitData: JSON.parse(JSON.stringify(testUnits[0]))
     },
     afterSnapshot: {
-      version: 2,
+      'version': '2',
       unitData: {
         ...testUnits[0],
         husband: {
@@ -108,11 +108,11 @@ const initialProposals: Proposal[] = [
     branchId: 'main',
     branchName: 'Chi chính',
     beforeSnapshot: {
-      version: 1,
+      'version': '1',
       unitData: JSON.parse(JSON.stringify(testUnits[1]))
     },
     afterSnapshot: {
-      version: 2,
+      'version': '2',
       unitData: {
         ...testUnits[1],
         residenceArea: '456 Đường Lê Quý Đôn, Hà Nội'

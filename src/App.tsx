@@ -2845,6 +2845,7 @@ export function App() {
                 activeRole={effectiveRole}
                 activeUnitUid={authSession.linkedUnitUid}
                 allUnits={scopedDataset.units}
+                persons={scopedDataset.persons}
                 elderMode={effectivePrefs.elderMode}
                 reducedMotion={effectivePrefs.reducedMotion}
                 isOffline={isOfflineEffective}

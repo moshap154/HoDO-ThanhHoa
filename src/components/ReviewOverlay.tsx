@@ -1,20 +1,21 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Send, Camera } from 'lucide-react';
 import html2canvas from 'html2canvas';
-import { useAuth } from '../hooks/useAuth';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
-import type { ReviewSubmission, ReviewPriority } from '../types/review';
+import { ReviewSubmission, ReviewPriority, ReviewStatus } from '../types/review';
 
 interface ReviewOverlayProps {
   enabled: boolean;
   onSubmitReview: (submission: Omit<ReviewSubmission, 'id' | 'submittedAt' | 'metadata'>) => void;
-  onClose: () => void;
+  authSession: any;
+  effectiveRole: string;
 }
 
 export const ReviewOverlay: React.FC<ReviewOverlayProps> = ({
   enabled,
   onSubmitReview,
-  onClose,
+  authSession,
+  effectiveRole,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -25,14 +26,13 @@ export const ReviewOverlay: React.FC<ReviewOverlayProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [submissionCount, setSubmissionCount] = useState(0);
 
-  const auth = useAuth();
   const targetRef = useRef(document.body);
   const screenshotRef = useRef<HTMLDivElement>(null);
 
   // Check if user has permission to submit reviews
   const canSubmitReview = enabled &&
-    auth.user &&
-    (ROLE_PERMISSIONS[auth.user.role]?.canSubmitReview ?? false);
+    authSession.status === 'authenticated' &&
+    (ROLE_PERMISSIONS[effectiveRole]?.canSubmitReview ?? false);
 
   useEffect(() => {
     if (!enabled || !canSubmitReview) return;
@@ -50,7 +50,7 @@ export const ReviewOverlay: React.FC<ReviewOverlayProps> = ({
       setPosition({ x: event.clientX, y: event.clientY });
       setIsVisible(true);
       setNote('');
-      setPriority('medium');
+      setPriority(ReviewPriority.MEDIUM);
       setScreenshotUrl(null);
       setError(null);
     };
@@ -121,9 +121,9 @@ export const ReviewOverlay: React.FC<ReviewOverlayProps> = ({
           x: position.x,
           y: position.y,
         },
-        screenshotUrl,
+        screenshotUrl: screenshotUrl || undefined,
         note: note.trim(),
-        status: 'PENDING' as const,
+        status: ReviewStatus.PENDING,
         priority,
       };
 

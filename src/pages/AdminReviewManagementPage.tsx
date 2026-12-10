@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ReviewQueue, ReviewStatus, ReviewPriority } from '../components/ReviewQueue';
-import { useAuth } from '../hooks/useAuth';
 
-export const AdminReviewManagementPage: React.FC = () => {
-  const auth = useAuth();
+export const AdminReviewManagementPage: React.FC<{ authSession: any }> = ({ authSession }) => {
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Handle review updates (in a real app, this would refresh data from Firestore)
@@ -14,7 +12,7 @@ export const AdminReviewManagementPage: React.FC = () => {
   };
 
   // Check if user has admin permissions
-  const isAdmin = auth.user && auth.user.role === 'admin';
+  const isAdmin = authSession.user && authSession.user.role === 'admin';
 
   if (!isAdmin) {
     return (

@@ -3011,7 +3011,7 @@ export function App() {
           )}
 
           {activeTab === 'review' && (
-            <AdminReviewManagementPage />
+            <AdminReviewManagementPage authSession={authSession} />
           )}
         </main>
 
@@ -3118,6 +3118,8 @@ export function App() {
       <ReviewOverlay
         enabled={state.systemSettings.review?.enabled || false}
         onSubmitReview={handleSubmitReview}
+        authSession={authSession}
+        effectiveRole={effectiveRole}
       />
       </div>
     </div>

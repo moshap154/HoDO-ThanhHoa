@@ -33,6 +33,13 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   defaultPrivacyForLiving: 'private',
   requireApprovalForCoreLineage: true,
   enableAuditLogExport: true,
+  review: {
+    enabled: false,
+    requireScreenshot: true,
+    maxDailySubmissions: 10,
+    autoApprovePriority: ['low'],
+    notifyOnSubmission: true,
+  },
   anniversaryAutomation: {
     enabled: true,
     leadDaysBefore: 3,

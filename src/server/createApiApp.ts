@@ -15,6 +15,8 @@ import {
   type RoleLookupResult,
   type VerifiedFirebaseToken,
 } from './apiSecurity';
+import { ReviewStatus, ReviewPriority } from '../types/review';
+import { getFirestore } from 'firebase/firestore';
 
 export interface ApiAppDeps {
   verifyToken?: (rawToken: string) => Promise<AuthVerifyResult>;
@@ -381,6 +383,158 @@ export function createApiApp(deps: ApiAppDeps = {}) {
       }
     }
   );
+
+  // API endpoints for review submissions
+  app.get('/api/review/submissions', express.json(), async (req: Request, res: Response) => {
+    const auth = await authenticateRequest(req, res);
+    if (!auth) return;
+
+    // Only allow admin to view review submissions
+    if (auth.role !== 'super_admin' && auth.role !== 'clan_admin') {
+      res.status(403).json({
+        ok: false,
+        status: 'forbidden',
+        message: 'Chỉ admin có thể xem đề xuất chỉnh sửa.',
+      });
+      return;
+    }
+
+    try {
+      // Fetch from Firestore
+      const db = getFirestore();
+      const submissionsQuery = await db.collection('review_submissions')
+        .orderBy('submittedAt', 'desc')
+        .get();
+      const submissions = submissionsQuery.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      res.json({
+        ok: true,
+        submissions,
+      });
+    } catch (error) {
+      res.status(500).json({
+        ok: false,
+        message: 'Không thể lấy danh sách đề xuất chỉnh sửa.',
+      });
+    }
+  });
+
+  app.post('/api/review/submit', express.json(), async (req: Request, res: Response) => {
+    const auth = await authenticateRequest(req, res);
+    if (!auth) return;
+
+    try {
+      const { position, note, priority, screenshotUrl } = (req.body || {}) as {
+        position?: { x: number; y: number; element?: string };
+        note?: string;
+        priority?: ReviewPriority;
+        screenshotUrl?: string;
+      };
+
+      // Validate required fields
+      if (!position || !note || !priority) {
+        res.status(400).json({
+          ok: false,
+          status: 'invalid_request',
+          message: 'Thiếu dữ liệu cần thiết để gửi đề xuất.',
+        });
+        return;
+      }
+
+      // Generate unique ID for the review submission
+      const reviewId = `rev_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+      // Create review submission object
+      const reviewSubmission = {
+        id: reviewId,
+        submittedAt: new Date().toISOString(),
+        submittedBy: auth.token.uid,
+        submittedByRole: auth.role,
+        pageUrl: req.body.pageUrl || req.headers.referer || window.location.href,
+        position,
+        note,
+        status: ReviewStatus.PENDING,
+        priority,
+        screenshotUrl,
+        metadata: {
+          userAgent: req.headers['user-agent'],
+          viewportSize: req.body.viewportSize || { width: 1920, height: 1080 },
+          timestamp: Date.now(),
+        },
+      };
+
+      // Save to Firestore
+      const db = getFirestore();
+      await db.collection('review_submissions').add(reviewSubmission);
+      console.log('Review submission saved to Firestore:', reviewSubmission);
+
+      res.json({
+        ok: true,
+        submission: reviewSubmission,
+        message: 'Đã gửi đề xuất chỉnh sửa thành công.',
+      });
+    } catch (error) {
+      res.status(500).json({
+        ok: false,
+        message: 'Không thể gửi đề xuất chỉnh sửa.',
+      });
+    }
+  });
+
+  app.patch('/api/review/:id', express.json(), async (req: Request, res: Response) => {
+    const auth = await authenticateRequest(req, res);
+    if (!auth) return;
+
+    // Only allow admin to update review submissions
+    if (auth.role !== 'super_admin' && auth.role !== 'clan_admin') {
+      res.status(403).json({
+        ok: false,
+        status: 'forbidden',
+        message: 'Chỉ admin có thể cập nhật đề xuất chỉnh sửa.',
+      });
+      return;
+    }
+
+    try {
+      const { id } = req.params;
+      const { status, resolution, assignedTo } = (req.body || {}) as {
+        status?: ReviewStatus;
+        resolution?: string;
+        assignedTo?: string;
+      };
+
+      if (!status) {
+        res.status(400).json({
+          ok: false,
+          status: 'invalid_request',
+          message: 'Thiếu trạng thái cập nhật.',
+        });
+        return;
+      }
+
+      // Update in Firestore
+      const db = getFirestore();
+      await db.collection('review_submissions').doc(id).update({
+        status,
+        updatedAt: new Date().toISOString(),
+        ...(resolution && { resolution }),
+        ...(assignedTo && { assignedTo }),
+      });
+      console.log(`Updated review ${id} in Firestore with status: ${status}`);
+
+      res.json({
+        ok: true,
+        message: 'Đã cập nhật trạng thái đề xuất thành công.',
+      });
+    } catch (error) {
+      res.status(500).json({
+        ok: false,
+        message: 'Không thể cập nhật đề xuất chỉnh sửa.',
+      });
+    }
+  });
 
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     const errObj = err as { type?: string; status?: number } | null;

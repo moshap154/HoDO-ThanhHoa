@@ -636,6 +636,7 @@ export interface SystemSettings {
   requireApprovalForCoreLineage: boolean;
   enableAuditLogExport: boolean;
   anniversaryAutomation: AnniversaryAutomationSettings;
+  review: import('./review').ReviewSettings;
 }
 
 export interface NotificationDispatchLogItem {

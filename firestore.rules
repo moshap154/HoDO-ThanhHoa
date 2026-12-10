@@ -626,6 +626,31 @@ service cloud.firestore {
           && isBranchAdminFor('all');
         allow update, delete: if false;
       }
+
+      // 14. Review Submissions (Collaborative Editing Feedback)
+      match /reviewSubmissions/{submissionId} {
+        allow get: if isValidId(clanId) && isValidId(submissionId) && isAdmin();
+        allow list: if isAdmin();
+        allow create: if isValidId(clanId) && isValidId(submissionId)
+          && isActiveMember()
+          && (
+            incoming().id == submissionId
+            && isValidId(submissionId)
+            && incoming().submittedAt == request.time
+            && incoming().pageUrl is string
+            && incoming().position is map
+            && incoming().note is string && incoming().note.size() >= 3 && incoming().note.size() <= 500
+            && incoming().status in ['PENDING', 'UNDER_REVIEW', 'RESOLVED', 'REJECTED', 'BLOCKED']
+            && incoming().priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
+            && incoming().metadata is map
+            && incoming().submittedBy == request.auth.uid
+          );
+        allow update: if isValidId(clanId) && isValidId(submissionId)
+          && isAdmin()
+          && incoming().status in ['PENDING', 'UNDER_REVIEW', 'RESOLVED', 'REJECTED', 'BLOCKED']
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolution', 'assignedTo', 'updatedAt']);
+        allow delete: if false;
+      }
     }
   }
 }

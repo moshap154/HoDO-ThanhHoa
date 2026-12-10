@@ -12,6 +12,8 @@ import { RitualsAndEvents } from './components/RitualsAndEvents';
 import { AncestralHallArena } from './components/AncestralHallArena';
 import { HeritageAndImport } from './components/HeritageAndImport';
 import { SystemSettingsPage } from './components/SystemSettingsPage';
+import { ReviewOverlay } from './components/ReviewOverlay';
+import { AdminReviewManagementPage } from './pages/AdminReviewManagementPage';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import {
   DEFAULT_MEMBER_WALLET,
@@ -200,6 +202,7 @@ export function App() {
 
   const prevEffectiveOfflineRef = useRef<boolean | null>(null);
   const prevAuthUidRef = useRef<string | null>(null);
+  const [reviewSubmissions, setReviewSubmissions] = useState<any[]>([]);
 
   const showNotice = useCallback((msg: string) => {
     setBannerMessage(msg);
@@ -923,6 +926,52 @@ export function App() {
       // Ignore cancelled native share
     }
     showNotice(`Liên kết chia sẻ: ${shareUrl}`);
+  };
+
+  const handleSubmitReview = async (reviewData: any) => {
+    try {
+      // Generate a unique ID for the review submission
+      const reviewId = `rev_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+      // Create the review submission object
+      const newReview: any = {
+        id: reviewId,
+        submittedAt: new Date(),
+        submittedBy: authSession.user?.uid || '',
+        submittedByRole: effectiveRole,
+        pageUrl: window.location.href,
+        position: reviewData.position,
+        note: reviewData.note,
+        status: 'PENDING' as const,
+        priority: reviewData.priority,
+        metadata: {
+          userAgent: navigator.userAgent,
+          viewportSize: {
+            width: window.innerWidth,
+            height: window.innerHeight,
+          },
+          timestamp: Date.now(),
+        },
+      };
+
+      // Add screenshot URL if available
+      if (reviewData.screenshotUrl) {
+        newReview.screenshotUrl = reviewData.screenshotUrl;
+      }
+
+      // Add to state (in a real app, this would be sent to Firestore)
+      setReviewSubmissions(prev => [newReview, ...prev]);
+
+      // Show success notification
+      showNotice('Đã gửi yêu cầu đánh giá cho admin.');
+
+      // In a real implementation, you would save this to Firestore
+      // await firestore.collection('review_submissions').add(newReview);
+
+    } catch (error) {
+      console.error('Error submitting review:', error);
+      showNotice('Không thể gửi yêu cầu đánh giá. Vui lòng thử lại.');
+    }
   };
 
   const handleExportFullBackup = () => {
@@ -2960,6 +3009,10 @@ export function App() {
               onOpenAncestralHall={() => setActiveTab('ancestral_hall')}
             />
           )}
+
+          {activeTab === 'review' && (
+            <AdminReviewManagementPage />
+          )}
         </main>
 
         <footer className="no-print border-t border-stone-200 dark:border-stone-800 bg-[#F3EFE6]/40 dark:bg-[#181614] py-6 px-4 sm:px-6 text-xs text-stone-500 dark:text-stone-400">
@@ -3060,6 +3113,11 @@ export function App() {
         item={activeConflictItem}
         onClose={() => setActiveConflictItem(null)}
         onResolve={handleResolveConflict}
+      />
+
+      <ReviewOverlay
+        enabled={state.systemSettings.review?.enabled || false}
+        onSubmitReview={handleSubmitReview}
       />
       </div>
     </div>

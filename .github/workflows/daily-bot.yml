@@ -19,11 +19,21 @@ jobs:
         with:
           node-version: 22
       - run: npm install --legacy-peer-deps --no-audit --no-fund
-      - uses: anthropics/claude-code-action@v1
-        with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          prompt: |
-            Đọc docs/MASTER_PROMPT.md và thực hiện phiên làm việc hôm nay đúng theo đó.
-            Làm trên nhánh daily/$(date +%F). Cập nhật docs/NHATKY.md và docs/BACKLOG.md.
-            Cuối cùng mở Pull Request vào nhánh main. Không push thẳng vào main.
-          claude_args: "--max-turns 30"
+      - name: Cài Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+      - name: Chạy phiên làm việc hằng ngày (Z.ai glm-4.5-flash)
+        env:
+          ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ZAI_API_KEY }}
+          ANTHROPIC_MODEL: glm-4.5-flash
+          ANTHROPIC_SMALL_FAST_MODEL: glm-4.5-flash
+          ANTHROPIC_DEFAULT_OPUS_MODEL: glm-4.5-flash
+          ANTHROPIC_DEFAULT_SONNET_MODEL: glm-4.5-flash
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: glm-4.5-flash
+          CLAUDE_CODE_MAX_CONTEXT_TOKENS: "131072"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "hodo-daily-bot"
+          git config user.email "hodo-daily-bot@users.noreply.github.com"
+          TODAY="$(date +%F)"
+          claude -p "Đọc docs/MASTER_PROMPT.md và thực hiện phiên làm việc hôm nay đúng theo đó. Làm trên nhánh daily/$TODAY. Cập nhật docs/NHATKY.md và docs/BACKLOG.md. Cuối cùng mở Pull Request vào nhánh main bằng gh pr create. Không push thẳng vào main." --max-turns 30 --dangerously-skip-permissions

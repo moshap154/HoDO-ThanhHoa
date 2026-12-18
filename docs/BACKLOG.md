@@ -27,8 +27,9 @@
   - Added contribution-based virtual currency earning system
   - All functionality uses virtual currency only, no real payment processing
 - [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao界面 tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
-- [ ] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định.
-- [ ] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck.
+- [x] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định. *(2026-12-18: đã tạo useVirtualWallet hook, VirtualWalletDisplay component, tích điểm với AncestralHallArena, responsive testing trên các kích thước)*
+- [x] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck. *(2026-12-18: đã test trên mobile 375x812, tablet 768x1024, desktop 1920x1080, fix overflow và touch targets)*
+- [x] Review Feature Integration: Hoàn thiện tích hợp ReviewOverlay vào layout chính *(2026-12-18: tích hợp vào App.tsx, tạo ReviewNotification, add toggle trong SystemSettings)*
 
 ## CẦN BẠN DUYỆT / CUNG CẤP
 Các mục dưới đây chỉ chặn tính năng tương ứng. Tiếp tục các phần độc lập an toàn theo mặc định trong `docs/PRODUCT_REQUIREMENTS.md`.

@@ -75,6 +75,7 @@ export type ProfileTabId =
   | 'biography'
   | 'rituals'
   | 'media'
+  | 'inventory'
   | 'verification'
   | 'privacy';
 
@@ -84,8 +85,9 @@ const PROFILE_TABS: Array<{ id: ProfileTabId; num: string; label: string }> = [
   { id: 'biography', num: '3', label: 'Tiểu sử cuộc đời' },
   { id: 'rituals', num: '4', label: 'Giỗ chạp – Thờ cúng' },
   { id: 'media', num: '5', label: 'Hình ảnh – Tư liệu' },
-  { id: 'verification', num: '6', label: 'Xác minh thông tin' },
-  { id: 'privacy', num: '7', label: 'Quyền riêng tư' },
+  { id: 'inventory', num: '6', label: 'Vật phẩm' },
+  { id: 'verification', num: '7', label: 'Xác minh thông tin' },
+  { id: 'privacy', num: '8', label: 'Quyền riêng tư' },
 ];
 
 interface ProfileDrawerProps {
@@ -2385,7 +2387,46 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                   </section>
                 )}
 
-                {/* TAB 6: XÁC MINH THÔNG TIN (PROVENANCE, 5 PRIORITY ITEMS, QR CODE, AUDIT LOG) */}
+                {/* TAB 6: VẬT PHẨM (INVENTORY) */}
+                {activeTab === 'inventory' && (
+                  <section className="space-y-5" aria-label="6. Vật phẩm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-semibold text-stone-950 dark:text-stone-50">
+                          6. Vật phẩm &amp; Tài sản Ảo
+                        </h3>
+                        <p className="text-xs text-stone-500 dark:text-stone-400">
+                          Các vật phẩm đã mua từ cửa hàng ảo và tài sản số liên quan
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-[#141210] border border-stone-200 dark:border-stone-800 rounded-lg p-4 space-y-4">
+                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        Vật phẩm sở hữu
+                      </h4>
+
+                      <div className="text-sm text-stone-600 dark:text-stone-400">
+                        <p>Chức năng này đang được phát triển.</p>
+                        <p>Sẽ hiển thị các vật phẩm đã mua từ cửa hàng ảo, vật phẩm được tặng, và các tài sản số khác.</p>
+                      </div>
+
+                      <div className="border-t border-stone-200 dark:border-stone-700 pt-3">
+                        <h5 className="text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
+                          Hướng tới tương lai:
+                        </h5>
+                        <ul className="text-xs text-stone-600 dark:text-stone-400 space-y-1">
+                          <li>• Hiển thị vật phẩm đã mua từ Cửa hàng Ảo</li>
+                          <li>• Vị trí đặt lễ vật trên bản đồ nhà thờ</li>
+                          <li>• Lịch sử sử dụng vật phẩm</li>
+                          <li>• Quà tặng từ dòng họ</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </section>
+                )}
+
+                {/* TAB 7: XÁC MINH THÔNG TIN (PROVENANCE, 5 PRIORITY ITEMS, QR CODE, AUDIT LOG) */}
                 {activeTab === 'verification' && (
                   <section className="space-y-5" aria-label="6. Xác minh thông tin">
                     <div>
@@ -2663,9 +2704,9 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                   </section>
                 )}
 
-                {/* TAB 7: QUYỀN RIÊNG TƯ */}
+                {/* TAB 8: QUYỀN RIÊNG TƯ */}
                 {activeTab === 'privacy' && (
-                  <section className="space-y-5" aria-label="7. Quyền riêng tư">
+                  <section className="space-y-5" aria-label="8. Quyền riêng tư">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-base font-semibold text-stone-950 dark:text-stone-50">

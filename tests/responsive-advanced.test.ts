@@ -10,6 +10,9 @@ const mockTailwindClasses = {
   'text-4xl': 'text-4xl',
   'grid': 'grid',
   'grid-cols-1': 'grid-cols-1',
+  'grid-cols-2': 'grid-cols-2',
+  'grid-cols-3': 'grid-cols-3',
+  'grid-cols-4': 'grid-cols-4',
   'sm:grid-cols-2': 'sm:grid-cols-2',
   'md:grid-cols-3': 'md:grid-cols-3',
   'lg:grid-cols-4': 'lg:grid-cols-4',
@@ -23,7 +26,7 @@ const mockTailwindClasses = {
   'px-4': 'px-4',
   'py-2': 'py-2',
   'bg-blue-500': 'bg-blue-500',
-  'text-whteste': 'text-whteste',
+  'text-white': 'text-white',
   'border': 'border',
   'border-gray-300': 'border-gray-300'
 };
@@ -34,7 +37,9 @@ describe('Advanced Responsive Design Tests', () => {
     { width: 1024, height: 768, name: 'desktop' },
     { width: 768, height: 1024, name: 'tablet' },
     { width: 640, height: 1136, name: 'mobile' },
-    { width: 375, height: 667, name: 'small mobile' }
+    { width: 375, height: 667, name: 'iPhone SE' },
+    { width: 414, height: 896, name: 'iPhone 11' },
+    { width: 360, height: 780, name: 'Galaxy S10' }
   ];
 
   beforeEach(() => {
@@ -55,13 +60,20 @@ describe('Advanced Responsive Design Tests', () => {
       'sm:grid-cols-2', 'md:grid-cols-3', 'lg:grid-cols-4',
       'gap-4', 'bg-gray-200', 'rounded',
       'mt-8', 'flex', 'flex-col', 'sm:flex-row',
-      'px-4', 'py-2', 'bg-blue-500', 'text-whteste',
+      'px-4', 'py-2', 'bg-blue-500', 'text-white',
       'border', 'border-gray-300'
     ];
 
-    responsiveClasses.forEach(className => {
-      expect(mockTailwindClasses[className as keyof typeof mockTailwindClasses]).toBeDefined();
+    // Find missing classes
+    const missingClasses = responsiveClasses.filter(className => {
+      return !mockTailwindClasses[className as keyof typeof mockTailwindClasses];
     });
+
+    if (missingClasses.length > 0) {
+      console.log('Missing classes:', missingClasses);
+    }
+
+    expect(missingClasses).toHaveLength(0);
   });
 
   test('should properly simulate breakpoint changes', () => {
@@ -141,9 +153,9 @@ describe('Advanced Responsive Design Tests', () => {
     expect(getFlexDirection(1024)).toBe('flex-row');
   });
 
-  test('should validate responsive utiltesty classes exist', () => {
-    // Test common responsive utiltesties
-    const utiltesties = [
+  test('should validate responsive utility classes exist', () => {
+    // Test common responsive utilities
+    const utilities = [
       'container mx-auto',
       'max-w-screen-sm',
       'max-w-screen-md',
@@ -158,14 +170,14 @@ describe('Advanced Responsive Design Tests', () => {
       'gap-1', 'gap-2', 'gap-3', 'gap-4'
     ];
 
-    utiltesties.forEach(utiltesty => {
-      expect(utiltesty).toBeDefined();
+    utilities.forEach(util => {
+      expect(util).toBeDefined();
     });
   });
 
   test('should handle different device orientations', () => {
-    // Test portratest orientations
-    const portratestViewports = [
+    // Test portrait orientations
+    const portraitViewports = [
       { width: 375, height: 667, name: 'iPhone SE' },
       { width: 414, height: 896, name: 'iPhone 11' },
       { width: 360, height: 780, name: 'Galaxy S10' }
@@ -178,14 +190,20 @@ describe('Advanced Responsive Design Tests', () => {
       { width: 2560, height: 1440, name: 'Desktop landscape' }
     ];
 
-    portratestViewports.forEach(viewport => {
+    portraitViewports.forEach(viewport => {
       Object.defineProperty(window, 'innerWidth', {
         writable: true,
         configurable: true,
         value: viewport.width,
       });
+      Object.defineProperty(window, 'innerHeight', {
+        writable: true,
+        configurable: true,
+        value: viewport.height,
+      });
+
       expect(window.innerWidth < window.innerHeight).toBe(true);
-      expect(viewport.name).toContain('portratest');
+      expect(viewport.name).toMatch(/iPhone|Galaxy/);
     });
 
     landscapeViewports.forEach(viewport => {
@@ -194,6 +212,12 @@ describe('Advanced Responsive Design Tests', () => {
         configurable: true,
         value: viewport.width,
       });
+      Object.defineProperty(window, 'innerHeight', {
+        writable: true,
+        configurable: true,
+        value: viewport.height,
+      });
+
       expect(window.innerWidth > window.innerHeight).toBe(true);
       expect(viewport.name).toContain('landscape');
     });

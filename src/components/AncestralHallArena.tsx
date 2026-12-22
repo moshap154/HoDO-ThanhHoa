@@ -10,6 +10,7 @@ import {
   Landmark,
   MapPin,
   PackagePlus,
+  QrCode,
   Sparkles,
   Wallet,
   X,
@@ -39,6 +40,7 @@ import { OfferingSvgVisual } from './OfferingVisual';
 import { WalletAnalyticsChart } from './WalletAnalyticsChart';
 import { CoupletsDisplay } from './CoupletsDisplay';
 import { PaymentMockOverlay } from './PaymentMockOverlay';
+import { QRCodeModal } from './game/QRCodeModal';
 import { confirmedCouplets, pendingCouplets, draftCouplets } from '../data/coupletsData';
 import { createAccessControlMatrix, getVisiblePlacementSlots } from '../utils/accessControl';
 
@@ -173,6 +175,9 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   const [mockPaymentItem, setMockPaymentItem] = useState<OfferingItem | null>(null);
   const [mockPaymentAmount, setMockPaymentAmount] = useState(0);
   const [mockPaymentCurrency, setMockPaymentCurrency] = useState<'VND' | 'POINTS'>('VND');
+
+  // QR Modal state
+  const [showQRModal, setShowQRModal] = useState(false);
 
   // Wallet top-up state
   const [bankTopUpAmount, setBankTopUpAmount] = useState<number>(500000);
@@ -428,6 +433,15 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
     });
   };
 
+  const handleTopUpVirtualPoints = useCallback((amount: number) => {
+    const res = onTopUpWallet('virtual_merit', amount);
+    setActionFeedback({
+      type: 'success',
+      text: res.message
+    });
+    setShowQRModal(false);
+  }, [onTopUpWallet]);
+
   const inspectedOfferings = offeringsBySlot.get(inspectedSlot.id) || [];
 
   return (
@@ -475,8 +489,17 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
         {/* Clean Unboxed KPI Strip (Tabular Numerals, Zero-Pill) */}
         <div className="grid grid-cols-3 gap-4 sm:gap-6 border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#141210] rounded-md px-4 py-2.5 shrink-0">
           <div>
-            <div className="text-[11px] text-stone-500 dark:text-stone-400">
-              Công đức ảo (Điểm)
+            <div className="flex items-center justify-between">
+              <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                Công đức ảo (Điểm)
+              </div>
+              <button
+                onClick={() => setShowQRModal(true)}
+                className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 p-1 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                title="Nạp điểm ảo"
+              >
+                <QrCode className="w-3 h-3" />
+              </button>
             </div>
             <div
               data-testid="wallet-virtual-balance"
@@ -1600,6 +1623,14 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
           onMockPayment={handleMockPaymentComplete}
         />
       )}
+
+      {/* QR Code Modal */}
+      <QRCodeModal
+        isOpen={showQRModal}
+        onClose={() => setShowQRModal(false)}
+        walletBalance={wallet.virtualPointsBalance}
+        onTopUp={handleTopUpVirtualPoints}
+      />
     </section>
   );
 };

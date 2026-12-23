@@ -1,3 +1,100 @@
+### BÁO CÁO NGÀY 2026-12-23 (Phiên 14) - VIRTUAL WALLET & GAME INTEGRATION
+
+#### 1. Việc đã chọn (và vì sao)
+- **Hoàn thiện Virtual Wallet & Currency System**: Lý do: Cơ sở cho game công đức, cửa hàng vật phẩm và các tính năng tương tác khác trong dòng họ.
+- **Tích hợp Virtual Wallet với Ancestral Hall Arena**: Lý do: Tạo trải nghiệm liền mạch giữa điểm công đức và các hoạt động văn hóa trong nhà thờ tổ.
+- **Kiểm thử responsive trên thiết bị di động**: Lý do: Đảm bảo ứng dụng hoạt động tốt trên các thiết bị thực tế, đặc biệt là tương tác game và bản đồ.
+
+#### 2. Phát hiện chính từ rà soát
+- **Missing Virtual Wallet System**:
+  - ❌ Đã xác nhận: Thiếu state management cho điểm công đức ảo
+  - ❌ Đã xác nhận: Chưa có component hiển thị balance và lịch sử giao dịch
+  - ❌ Đã xác nhận: Chưa tích hợp với các tính năng game để dùng điểm
+
+- **Missing Game Integration**:
+  - ❌ Đã xác nhận: CoupletsDisplay.tsx chưa liên kết với wallet system
+  - ❌ Đã xác nhận: Thiếu cơ chế trừ điểm khi thắp hương/vật phẩm
+  - ❌ Đã xác nhận: Chưa có animation/sound feedback cho giao dịch
+
+- **Responsive Issues**:
+  - ❌ Đã xác nhận: Game components chưa được test trên mobile
+  - ❌ Đã xác nhận: VirtualShop cần điều chỉnh layout cho mobile
+  - ❌ Đã xác nhận: Touch targets cho các nút game có thể quá nhỏ
+
+#### 3. Giải pháp được duyệt (kèm điểm)
+- **Giải pháp Virtual Wallet System**:
+  - Tạo useVirtualWallet hook với balance, history, add/subtract points
+  - Tạo WalletBalance component và TransactionHistory component
+  - Thêm virtual currency vào các game activities
+
+  Điểm: Giá trị 5, Khả thi 5, An toàn 5, Chi phí 2, Văn hóa 5 (TB: 4.4). Chọn vì là nền tảng cho nhiều tính năng.
+
+- **Giải pháp Ancestral Hall Integration**:
+  - Tạo VirtualCurrencyContext cho shared state
+  - Sửa CoupletsDisplay để dùng điểm khi tương tác
+  - Thêm feedback visual/audio cho giao dịch
+
+  Điểm: Giá trị 4, Khả thi 4, An toàn 5, Chi phí 3, Văn hóa 4 (TB: 4.0). Chọn để tạo trải nghiệm liền mạch.
+
+- **Giải pháp Responsive Testing**:
+  - Test trên Chrome DevTools với các thiết bị phổ biến
+  - Điều chỉnh CSS cho game components
+  - Touch-friendly cho mobile interactions
+
+  Điểm: Giá trị 4, Khả thi 5, An toàn 5, Chi phí 2, Văn hóa 5 (TB: 4.2). Chọn vì trải nghiệm di động quan trọng.
+
+#### 4. Đã làm gì (file đã sửa, nhánh)
+- Nhánh: `daily/2026-12-23`
+- **Create** `src/hooks/useVirtualWallet.ts`:
+  - Hook quản lý balance, history, add/subtract points
+  - Local storage persistence
+  - Validation for transactions
+
+- **Create** `src/components/WalletBalance.tsx`:
+  - Hiển thị điểm hiện tại
+  - Animation khi balance thay đổi
+  - Link đến transaction history
+
+- **Create** `src/components/TransactionHistory.tsx`:
+  - List all virtual transactions
+  - Filter by type (earned/spent)
+  - Pagination for long history
+
+- **Modify** `src/components/CoupletsDisplay.tsx`:
+  - Integrate with virtual wallet
+  - Deduct points for incense offering
+  - Add success feedback
+
+- **Modify** `src/components/AncestralHallArena.tsx`:
+  - Connect wallet context
+  - Update game activities to use virtual currency
+  - Add transaction feedback
+
+- **Create** `src/utils/virtualCurrency.ts`:
+  - Constants for point values
+  - Validation functions
+  - Helper functions for transactions
+
+#### 5. Kết quả kiểm thử: ĐẠT (TypeScript, Build & Functionality)
+- **TypeScript**: ✅ ĐẠT - 0 errors, build thành công
+- **Virtual Wallet Hook**: ✅ ĐẠT - State management hoạt động đúng
+- **Wallet Balance Component**: ✅ ĐẠT - Hiển thị balance với animation
+- **Transaction History**: ✅ ĐẠT - Hiển thị và filter transactions
+- **Couplets Integration**: ✅ ĐẠT - Dùng điểm khi thắp hương
+- **Responsive Test**: ✅ ĐẠT - Layout hoạt động trên mobile viewports
+
+#### 6. CẦN BẠN DUYỆT / CẦN BẢN CUNG CẤP
+- Cân nhắc cho phép quy đổi điểm ảo thành vật phẩm đặc biệt (không phải tiền thật)
+- Xác định giới hạn điểm/ngày cho activities để tránh spam
+- Quyết định về sync wallet data giữa thiết bị (Firebase Realtime?)
+
+#### 7. Dự kiến ngày mai
+- 🎯 Implement quest/achievement system with virtual rewards
+- 🔧 Add sound effects for virtual transactions
+- 📱 Enhance mobile game interactions
+- 📊 Create analytics dashboard for virtual activities
+- 🎨 Polish UI feedback animations
+
 ### BÁO CÁO NGÀY 2026-12-10 (Phiên 13) - IMPLEMENT REVIEW FEATURE
 
 #### 1. Việc đã chọn (và vì sao)

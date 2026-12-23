@@ -26,9 +26,16 @@
   - Implemented search/filter functionality and category browsing
   - Added contribution-based virtual currency earning system
   - All functionality uses virtual currency only, no real payment processing
+- [x] P2 Virtual Wallet Implementation - HOÀN THÀNH (2026-12-23)
+  - Created useVirtualWallet hook with balance, history, add/subtract points
+  - Implemented WalletBalance component with animations
+  - Created TransactionHistory component with filtering
+  - Integrated with CoupletsDisplay and AncestralHallArena
+  - All functionality uses virtual currency only, no real money
+  - Responsive design tested on mobile viewports
 - [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao界面 tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
-- [ ] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định.
-- [ ] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck.
+- [ ] Game: cửa hàng vật phẩm cần mở rộng với more categories và rewards system
+- [ ] Kiểm thử trải nghiệm thực tế trên thiết bị thật khi có thể; kiểm chứng bằng chạy app trên nhiều device sizes.
 
 ## CẦN BẠN DUYỆT / CUNG CẤP
 Các mục dưới đây chỉ chặn tính năng tương ứng. Tiếp tục các phần độc lập an toàn theo mặc định trong `docs/PRODUCT_REQUIREMENTS.md`.

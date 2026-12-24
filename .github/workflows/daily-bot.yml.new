@@ -1,0 +1,110 @@
+name: Đội bot hằng ngày
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: daily-bot
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Cài Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code --no-audit --no-fund
+      - name: Chạy phiên làm việc hằng ngày (Z.ai glm-4.5-flash)
+        id: claude
+        continue-on-error: true
+        env:
+          ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ZAI_API_KEY }}
+          ANTHROPIC_MODEL: glm-4.5-flash
+          ANTHROPIC_SMALL_FAST_MODEL: glm-4.5-flash
+          ANTHROPIC_DEFAULT_OPUS_MODEL: glm-4.5-flash
+          ANTHROPIC_DEFAULT_SONNET_MODEL: glm-4.5-flash
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: glm-4.5-flash
+          CLAUDE_CODE_MAX_CONTEXT_TOKENS: "131072"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "hodo-daily-bot"
+          git config user.email "hodo-daily-bot@users.noreply.github.com"
+          TODAY="$(date +%F)"
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+          set +e
+          claude -p "Đọc docs/MASTER_PROMPT.md và thực hiện phiên làm việc hôm nay đúng theo đó, với giới hạn bổ sung bắt buộc sau đây (ưu tiên hơn MASTER_PROMPT nếu mâu thuẫn): hôm nay chỉ chọn TỐI ĐA 1 việc nhỏ trong backlog, phạm vi khoảng 300 dòng thêm+xóa; làm trên nhánh daily/$TODAY; cập nhật docs/NHATKY.md và docs/BACKLOG.md; commit và push nhánh ngay khi việc xong; cuối cùng mở Pull Request vào nhánh main bằng gh pr create; NGAY SAU KHI Pull Request được mở thì DỪNG phiên, không làm thêm việc, không kiểm tra lại. Không push thẳng vào main." --max-turns 120 --dangerously-skip-permissions
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+      - name: Cứu việc dở dang (push nhánh + mở PR nếu Claude chưa kịp)
+        id: salvage
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TODAY: ${{ steps.claude.outputs.today }}
+        run: |
+          git config user.name "hodo-daily-bot"
+          git config user.email "hodo-daily-bot@users.noreply.github.com"
+          if [ -z "$TODAY" ]; then TODAY="$(date +%F)"; fi
+          BRANCH="daily/$TODAY"
+          echo "pr_created=false" >> "$GITHUB_OUTPUT"
+          CURRENT="$(git branch --show-current)"
+          if [ "$CURRENT" != "$BRANCH" ]; then
+            if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+              git checkout "$BRANCH"
+            elif git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+              git checkout -b "$BRANCH" "origin/$BRANCH"
+            elif [ -n "$(git status --porcelain)" ]; then
+              git checkout -b "$BRANCH"
+            else
+              echo "Không có nhánh $BRANCH và working tree sạch; không có gì để cứu."
+              exit 0
+            fi
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git reset -q -- setup-tokenhub-claude.ps1 setup-cloudflare-all.bat .env 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -m "wip: cứu việc dở dang phiên hằng ngày $TODAY"
+            fi
+          fi
+          AHEAD="$(git rev-list --count "origin/main..HEAD" 2>/dev/null || echo 0)"
+          if [ "$AHEAD" = "0" ]; then
+            echo "Nhánh $BRANCH không có commit nào trước main; không mở PR."
+            exit 0
+          fi
+          git push -u origin "$BRANCH"
+          EXISTING="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq 'length')"
+          if [ "$EXISTING" = "0" ]; then
+            gh pr create --base main --head "$BRANCH" --title "Phiên hằng ngày $TODAY" --body "PR do bước cứu việc dở dang của daily-bot mở tự động (phiên Claude có thể đã hết lượt trước khi tự mở PR). Cần xem lại diff trước khi merge." || true
+            EXISTING="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq 'length')"
+          fi
+          if [ "$EXISTING" != "0" ]; then
+            echo "pr_created=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Kết luận phiên
+        if: always()
+        env:
+          CLAUDE_EXIT: ${{ steps.claude.outputs.exit_code }}
+          PR_CREATED: ${{ steps.salvage.outputs.pr_created }}
+        run: |
+          echo "Claude exit_code=${CLAUDE_EXIT:-unknown} pr_created=${PR_CREATED:-false}"
+          if [ "${CLAUDE_EXIT:-1}" != "0" ] && [ "${PR_CREATED:-false}" != "true" ]; then
+            echo "::error::Phiên Claude thất bại (exit ${CLAUDE_EXIT:-unknown}) và không cứu được PR nào."
+            exit 1
+          fi
+          if [ "${CLAUDE_EXIT:-1}" != "0" ]; then
+            echo "::warning::Phiên Claude kết thúc với exit ${CLAUDE_EXIT}, nhưng việc đã được push và PR đã mở; xem log bước Claude để biết nguyên nhân (thường là hết max-turns)."
+          fi

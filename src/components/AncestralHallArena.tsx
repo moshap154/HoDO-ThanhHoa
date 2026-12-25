@@ -439,9 +439,12 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-4">
         <div className="space-y-1 max-w-2xl">
           <div className="flex items-center gap-2 text-[#991B1B] dark:text-red-400">
-            <Landmark className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-stone-950 dark:text-stone-50">
-              Khuôn Viên Nhà Thờ Tổ — Đặt Lễ Vật &amp; Ví Công Đức
+            <Landmark className="w-4 sm:w-5 h-4 sm:h-5 shrink-0" aria-hidden="true" />
+            <h2 className="font-serif-display text-lg sm:text-xl lg:text-2xl font-semibold text-stone-950 dark:text-stone-50 leading-tight">
+              <span className="block sm:inline">Khuôn Viên Nhà Thờ Tổ</span>
+              <span className="hidden sm:inline">—</span>
+              <span className="block sm:inline"> Đặt Lễ Vật &amp; Ví</span>
+              <span className="hidden sm:inline">Công Đức</span>
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
@@ -473,36 +476,36 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
         </div>
 
         {/* Clean Unboxed KPI Strip (Tabular Numerals, Zero-Pill) */}
-        <div className="grid grid-cols-3 gap-4 sm:gap-6 border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#141210] rounded-md px-4 py-2.5 shrink-0">
-          <div>
-            <div className="text-[11px] text-stone-500 dark:text-stone-400">
-              Công đức ảo (Điểm)
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#141210] rounded-md px-3 sm:px-4 py-2.5 sm:py-2.5 shrink-0">
+          <div className="text-center sm:text-left">
+            <div className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
+              Công đức ảo
             </div>
             <div
               data-testid="wallet-virtual-balance"
-              className="text-sm sm:text-base font-semibold font-mono-tabular text-amber-800 dark:text-amber-300"
+              className="text-xs sm:text-base font-semibold font-mono-tabular text-amber-800 dark:text-amber-300"
             >
               {wallet.virtualPointsBalance.toLocaleString('vi-VN')} điểm
             </div>
           </div>
-          <div className="border-l border-stone-200 dark:border-stone-800 pl-4">
-            <div className="text-[11px] text-stone-500 dark:text-stone-400">
-              Ví VNĐ trả trước
+          <div className="hidden sm:block border-l border-stone-200 dark:border-stone-800 pl-4">
+            <div className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
+              Ví VNĐ
             </div>
             <div
               data-testid="wallet-vnd-balance"
-              className="text-sm sm:text-base font-semibold font-mono-tabular text-emerald-800 dark:text-emerald-300"
+              className="text-xs sm:text-base font-semibold font-mono-tabular text-emerald-800 dark:text-emerald-300"
             >
               {wallet.vndPrepaidBalance.toLocaleString('vi-VN')} đ
             </div>
           </div>
-          <div className="border-l border-stone-200 dark:border-stone-800 pl-4">
-            <div className="text-[11px] text-stone-500 dark:text-stone-400">
+          <div className="hidden sm:block border-l border-stone-200 dark:border-stone-800 pl-4">
+            <div className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
               Lễ vật đang bày
             </div>
             <div
               data-testid="hall-placed-count"
-              className="text-sm sm:text-base font-semibold font-mono-tabular text-stone-900 dark:text-stone-100"
+              className="text-xs sm:text-base font-semibold font-mono-tabular text-stone-900 dark:text-stone-100"
             >
               {placedOfferings.length} vật phẩm
             </div>

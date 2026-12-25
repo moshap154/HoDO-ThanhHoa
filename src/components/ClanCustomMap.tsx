@@ -529,15 +529,19 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
       className="border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1C1917] rounded-lg overflow-hidden"
     >
       {/* Header Strip */}
-      <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 bg-[#F3EFE6]/55 dark:bg-[#221E1A] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div>
+      <div className="px-3 sm:px-5 py-3 sm:py-4 border-b border-stone-200 dark:border-stone-800 bg-[#F3EFE6]/55 dark:bg-[#221E1A] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="space-y-2">
           <div className="text-xs font-medium text-[#991B1B] dark:text-red-400">
-            Bản đồ Gia phả Địa lý 5 Lớp (Nội bộ là chính · Google My Maps bổ trợ)
+            Bản đồ Gia phả Địa lý 5 Lớp
           </div>
-          <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-stone-950 dark:text-stone-50 mt-0.5">
-            Quê Quán · Nơi Sinh · Cư Trú · Di Cư · Mộ Phần &amp; Từ Đường
+          <h2 className="font-serif-display text-lg sm:text-xl lg:text-2xl font-semibold text-stone-950 dark:text-stone-50 mt-0.5 leading-tight">
+            <span className="block sm:inline">Quê Quán · Nơi Sinh</span>
+            <span className="hidden sm:inline">·</span>
+            <span className="block sm:inline"> Cư Trú · Di Cư</span>
+            <span className="hidden sm:inline">·</span>
+            <span className="block sm:inline"> Mộ Phần &amp; Từ Đường</span>
           </h2>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
             Hoạt động ngoại tuyến với bản đồ SVG nội bộ và sơ đồ nghĩa trang; tách biệt lớp dữ liệu, bảo vệ riêng tư thành viên sống và kiểm duyệt mọi thay đổi tọa độ.
           </p>
         </div>
@@ -553,27 +557,29 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
               type="button"
               data-testid="map-workspace-internal"
               onClick={() => setWorkspaceTab('internal_map')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+              className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 workspaceTab === 'internal_map'
                   ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
               }`}
             >
               <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Bản đồ 5 lớp</span>
+              <span className="hidden sm:inline">Bản đồ 5 lớp</span>
+              <span className="sm:hidden">5 lớp</span>
             </button>
             <button
               type="button"
               data-testid="map-workspace-mymaps"
               onClick={() => setWorkspaceTab('mymaps_kml')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+              className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 workspaceTab === 'mymaps_kml'
                   ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
               }`}
             >
               <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Google My Maps &amp; KML</span>
+              <span className="hidden sm:inline">Google My Maps</span>
+              <span className="sm:inline">My Maps</span>
             </button>
           </div>
 
@@ -587,25 +593,27 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
                 type="button"
                 data-testid="map-scale-vietnam"
                 onClick={() => setMapScale('geo_vietnam')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                   mapScale === 'geo_vietnam'
                     ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
                 }`}
               >
-                Việt Nam &amp; Hải ngoại
+                <span className="hidden sm:inline">Việt Nam &amp; Hải ngoại</span>
+                <span className="sm:inline">Việt Nam</span>
               </button>
               <button
                 type="button"
                 data-testid="map-scale-local"
                 onClick={() => setMapScale('local_cemetery')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                   mapScale === 'local_cemetery'
                     ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
                 }`}
               >
-                Sơ đồ Nghĩa trang &amp; Quê nhà
+                <span className="hidden sm:inline">Sơ đồ Nghĩa trang</span>
+                <span className="sm:inline">Nghĩa trang</span>
               </button>
             </div>
           )}
@@ -620,13 +628,16 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
                 setWizardPreselectMode(null);
                 setWizardOpen((v) => !v);
               }}
-              className={`px-3.5 py-2 rounded-md bg-[#991B1B] hover:bg-[#7F1D1D] text-white font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${touchBtnHeight}`}
+              className={`px-2.5 sm:px-3.5 py-2 rounded-md bg-[#991B1B] hover:bg-[#7F1D1D] text-white font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${touchBtnHeight}`}
             >
               <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
+              <span className="hidden sm:inline">
                 {wizardOpen
                   ? 'Đóng khung đóng góp'
                   : `+ Đóng góp vị trí${locationDrafts.length > 0 ? ` (${locationDrafts.length} nháp)` : ''}`}
+              </span>
+              <span className="sm:inline">
+                {wizardOpen ? 'Đóng' : '+ Đóng góp'}
               </span>
             </button>
           )}

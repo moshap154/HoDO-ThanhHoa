@@ -256,74 +256,80 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
   return (
     <div className={`bg-gray-50 rounded-lg ${className}`}>
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 p-4">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-4">
-            <div>
-              <h2 className="text-xl font-semibold text-gray-900 flex items-center space-x-2">
-                <MapPin className="w-5 h-5" />
-                <span>Bản đồ thành viên dòng họ</span>
-              </h2>
-              <p className="text-sm text-gray-600">
-                {member.generationLabel} - {member.branchName}
-              </p>
-            </div>
+      <div className="bg-white border-b border-gray-200 p-3 sm:p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
+            <div className="flex items-center space-x-3">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-gray-900 flex items-center space-x-2">
+                  <MapPin className="w-4 sm:w-5 h-4 sm:h-5" />
+                  <span className="truncate">Bản đồ thành viên</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-gray-600 truncate">
+                  {member.generationLabel} - {member.branchName}
+                </p>
+              </div>
 
-            {/* Navigation controls */}
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => handleNavigate('geographic_map')}
-                className="flex items-center space-x-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                title="Xem bản đồ địa lý"
-              >
-                <Navigation className="w-3 h-3" />
-                <span>Bản đồ địa lý</span>
-              </button>
+              {/* Navigation controls */}
+              <div className="hidden sm:flex items-center space-x-2">
+                <button
+                  onClick={() => handleNavigate('geographic_map')}
+                  className="flex items-center space-x-1 px-2 sm:px-3 py-1.5 text-xs sm:text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
+                  title="Xem bản đồ địa lý"
+                >
+                  <Navigation className="w-3 h-3" />
+                  <span className="hidden sm:inline">Bản đồ địa lý</span>
+                  <span className="sm:hidden">Địa lý</span>
+                </button>
+              </div>
             </div>
           </div>
 
           {userMatrix.canEditLocations && (
             <button
               onClick={() => setIsEditorOpen(true)}
-              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="flex items-center space-x-2 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm sm:text-base whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span>Thêm địa điểm</span>
+              <span className="hidden sm:inline">Thêm địa điểm</span>
+              <span className="sm:hidden">Thêm</span>
             </button>
           )}
         </div>
 
         {/* Search and Filters */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 relative">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+          <div className="flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm kiếm thành viên..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-10 pr-3 sm:pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
             />
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Filter className="w-4 h-4 text-gray-600" />
-            <div className="flex space-x-2">
-              <label className="flex items-center space-x-2 text-sm">
+          <div className="flex items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
+            <Filter className="w-4 h-4 text-gray-600 flex-shrink-0" />
+            <div className="flex space-x-2 sm:space-x-0 sm:flex-col sm:space-y-1 sm:items-start">
+              <label className="flex items-center space-x-2 text-xs sm:text-sm">
                 <input
                   type="checkbox"
                   checked={filters.showLiving}
                   onChange={(e) => setFilters(prev => ({ ...prev, showLiving: e.target.checked }))}
+                  className="rounded"
                 />
-                <span>Người sống</span>
+                <span className="whitespace-nowrap">Người sống</span>
               </label>
-              <label className="flex items-center space-x-2 text-sm">
+              <label className="flex items-center space-x-2 text-xs sm:text-sm">
                 <input
                   type="checkbox"
                   checked={filters.showDeceased}
                   onChange={(e) => setFilters(prev => ({ ...prev, showDeceased: e.target.checked }))}
+                  className="rounded"
                 />
-                <span>Người mất</span>
+                <span className="whitespace-nowrap">Người mất</span>
               </label>
             </div>
           </div>
@@ -331,13 +337,13 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
       </div>
 
       {/* Map View */}
-      <div className="relative h-96 bg-gray-100">
+      <div className="relative h-64 sm:h-96 bg-gray-100">
         {/* Mock map container - in real implementation, this would be a map library */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-gray-500">
-            <MapPin className="w-12 h-12 mx-auto mb-2" />
-            <p>Hiển thị bản đồ với tất cả địa điểm</p>
-            <p className="text-sm">({filteredLocations.length} địa điểm)</p>
+          <div className="text-center text-gray-500 p-4">
+            <MapPin className="w-8 sm:w-12 h-8 sm:h-12 mx-auto mb-2" />
+            <p className="text-xs sm:text-sm">Hiển thị bản đồ với tất cả địa điểm</p>
+            <p className="text-xs sm:text-sm">({filteredLocations.length} địa điểm)</p>
           </div>
         </div>
 
@@ -353,7 +359,7 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
             onClick={() => setSelectedLocation(location)}
           >
             <div className="relative">
-              <div className={`w-4 h-4 rounded-full border-2 border-white shadow-lg ${
+              <div className={`w-3 sm:w-4 h-3 sm:h-4 rounded-full border-2 border-white shadow-lg ${
                 location.memberInfo.deceased
                   ? 'bg-gray-600'
                   : location.verificationStatus === 'verified'
@@ -364,9 +370,9 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
               </div>
 
               {/* Tooltip */}
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block">
-                <div className="bg-white rounded-lg shadow-lg p-2 min-w-[150px]">
-                  <p className="text-sm font-medium">{location.memberInfo.name}</p>
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block z-10">
+                <div className="bg-white rounded-lg shadow-lg p-2 min-w-[120px] sm:min-w-[150px]">
+                  <p className="text-xs sm:text-sm font-medium truncate">{location.memberInfo.name}</p>
                   <p className="text-xs text-gray-600">
                     {location.locationType === 'gravesite' ? 'Mộ phần' : 'Nơi ở'}
                   </p>
@@ -378,17 +384,17 @@ export const MemberLocationMap: React.FC<MemberLocationMapProps> = ({
       </div>
 
       {/* Location List */}
-      <div className="p-4 space-y-4 max-h-96 overflow-y-auto">
-        <h3 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
-          <MapPin className="w-5 h-5" />
-          <span>Danh sách địa điểm</span>
-          <span className="text-sm text-gray-500">({filteredLocations.length})</span>
+      <div className="p-3 sm:p-4 space-y-3 sm:space-y-4 max-h-64 sm:max-h-96 overflow-y-auto">
+        <h3 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center space-x-2">
+          <MapPin className="w-4 sm:w-5 h-4 sm:h-5" />
+          <span className="truncate">Danh sách địa điểm</span>
+          <span className="text-xs sm:text-sm text-gray-500 ml-auto">({filteredLocations.length})</span>
         </h3>
 
         {filteredLocations.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Users className="w-8 h-8 mx-auto mb-2" />
-            <p>Không tìm thấy địa điểm nào</p>
+          <div className="text-center py-6 sm:py-8 text-gray-500">
+            <Users className="w-6 sm:w-8 h-6 sm:h-8 mx-auto mb-2" />
+            <p className="text-xs sm:text-sm">Không tìm thấy địa điểm nào</p>
           </div>
         ) : (
           filteredLocations.map((location: any) => (

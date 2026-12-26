@@ -46,6 +46,67 @@ export function FamilyTreeConnections({
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'tree' | 'list' | 'map'>('tree');
   const [expandedSlots, setExpandedSlots] = useState<Set<string>>(new Set());
+  const [selectedUnit, setSelectedUnit] = useState<ClanUnit | null>(null);
+
+  // Filter and organize data for map view
+  const visibleUnits = allUnits.filter(unit =>
+    accessControl.canViewPerson(unit) &&
+    (searchQuery === '' ||
+      unit.displayName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      unit.branch?.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  // Group by generation for map visualization
+  const generationsByLevel = useMemo(() => {
+    const generations: Record<number, typeof allUnits> = {};
+
+    visibleUnits.forEach(unit => {
+      if (unit.generation) {
+        if (!generations[unit.generation]) {
+          generations[unit.generation] = [];
+        }
+        generations[unit.generation].push(unit);
+      }
+    });
+
+    return Object.entries(generations)
+      .sort(([a], [b]) => parseInt(a) - parseInt(b))
+      .map(([_, units]) => units);
+  }, [visibleUnits]);
+
+  // Calculate relationship lines for visualization
+  const relationshipLines = useMemo(() => {
+    const lines: Array<{ startX: number; startY: number; length: number; angle: number }> = [];
+
+    // Simple vertical connections between generations
+    generationsByLevel.forEach((generation, levelIndex) => {
+      if (levelIndex < generationsByLevel.length - 1) {
+        const nextGeneration = generationsByLevel[levelIndex + 1];
+        const parentCount = generation.length;
+        const childCount = nextGeneration.length;
+
+        // Create connection lines
+        for (let i = 0; i < Math.min(parentCount, childCount); i++) {
+          lines.push({
+            startX: 25 + (i * 50 / parentCount),
+            startY: 20 + (levelIndex * 30),
+            length: 25,
+            angle: 90
+          });
+        }
+      }
+    });
+
+    return lines.slice(0, 10); // Limit number of lines for performance
+  }, [generationsByLevel]);
+
+  // Calculate statistics for display
+  const stats = useMemo(() => ({
+    totalSlots: slots.length,
+    totalUnits: visibleUnits.length,
+    totalGraveLocations: visibleUnits.filter(u => u.graveLocation).length,
+    totalGenerations: generationsByLevel.length
+  }), [slots, visibleUnits, generationsByLevel]);
 
   const accessControl = useMemo(() =>
     createAccessControlMatrix(userRole, userName, userUnitUid, allUnits),
@@ -496,13 +557,161 @@ export function FamilyTreeConnections({
         <div className="bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 p-6">
           <h4 className="font-medium text-stone-900 dark:text-stone-100 mb-4 flex items-center gap-2">
             <Navigation className="w-5 h-5" />
-            Bản đồ kết nối
+            Bản đồ kết nối gia phả
           </h4>
 
-          <div className="text-center py-12 text-stone-500 dark:text-stone-400">
-            <Navigation className="w-16 h-16 mx-auto mb-4 opacity-50" />
-            <p className="font-medium">Chế độ xem bản đồ đang được phát triển</p>
-            <p className="text-sm mt-2">Sẽ bao gồm: bản đồ tương tác, vị trí đặt lễ, và các mối quan hệ địa lý</p>
+          {/* Map Controls */}
+          <div className="flex flex-wrap gap-2 mb-4">
+            <button
+              onClick={() => setViewMode('tree')}
+              className="px-3 py-1 text-sm bg-stone-100 hover:bg-stone-200 rounded-md transition-colors"
+            >
+              <TreePine className="w-4 h-4 inline mr-1" />
+              Cây gia phả
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className="px-3 py-1 text-sm bg-stone-100 hover:bg-stone-200 rounded-md transition-colors"
+            >
+              <Users className="w-4 h-4 inline mr-1" />
+              Danh sách
+            </button>
+          </div>
+
+          {/* Map Visualization */}
+          <div className="relative bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 min-h-[400px]">
+            {/* Relationship Network Visualization */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Generation Layers */}
+              {generationsByLevel.map((generation, levelIndex) => (
+                <div
+                  key={levelIndex}
+                  className="bg-white/80 backdrop-blur-sm rounded-lg p-4 border border-stone-200"
+                >
+                  <h5 className="font-medium text-sm mb-3 flex items-center justify-between">
+                    <span>Đời {generation[0]?.generation || levelIndex + 1}</span>
+                    <span className="text-xs text-stone-500">{generation.length} người</span>
+                  </h5>
+
+                  <div className="space-y-2">
+                    {generation
+                      .filter(person => accessControl.canViewPerson(person))
+                      .map(person => (
+                        <div
+                          key={person.unitUid}
+                          className="flex items-center gap-2 p-2 bg-stone-50 rounded hover:bg-stone-100 transition-colors cursor-pointer group"
+                          onClick={() => onUnitClick?.(person.unitUid)}
+                        >
+                          <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white text-xs font-medium">
+                            {person.displayName?.charAt(0) || 'U'}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">
+                              {person.displayName || 'Không xác định'}
+                            </p>
+                            {person.graveLocation && (
+                              <p className="text-xs text-stone-500 flex items-center gap-1">
+                                <MapPin className="w-3 h-3" />
+                                {person.graveLocation.area}
+                              </p>
+                            )}
+                          </div>
+                          {person.graveLocation && accessControl.canViewGraveDetails && (
+                            <MapPin className="w-4 h-4 text-purple-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Connection Lines */}
+            <div className="absolute inset-0 pointer-events-none">
+              {relationshipLines.map((line, index) => (
+                <div
+                  key={index}
+                  className="absolute w-px bg-purple-300 opacity-50"
+                  style={{
+                    left: `${line.startX}%`,
+                    top: `${line.startY}%`,
+                    height: `${line.length}%`,
+                    transform: `rotate(${line.angle}deg)`,
+                    transformOrigin: 'top center'
+                  }}
+                />
+              ))}
+            </div>
+
+            {/* Selected Unit Details */}
+            {selectedUnit && (
+              <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg p-4 border border-stone-200 max-w-sm z-10">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-medium">
+                      {selectedUnit.displayName?.charAt(0) || 'U'}
+                    </div>
+                    <div>
+                      <h5 className="font-medium">{selectedUnit.displayName || 'Không xác định'}</h5>
+                      <p className="text-xs text-stone-500">
+                        Đời {selectedUnit.generation || 'Không xác định'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedUnit(null)}
+                    className="text-stone-400 hover:text-stone-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {selectedUnit.branch && (
+                  <div className="mb-2">
+                    <span className="text-xs text-stone-500">Chi:</span>
+                    <p className="text-sm font-medium">{selectedUnit.branch}</p>
+                  </div>
+                )}
+
+                {selectedUnit.graveLocation && accessControl.canViewGraveDetails && (
+                  <div className="mb-3 p-2 bg-purple-50 rounded border border-purple-200">
+                    <p className="text-xs text-purple-700 font-medium mb-1">Vị trí mộ phần</p>
+                    <p className="text-sm">{selectedUnit.graveLocation.area}</p>
+                    {selectedUnit.graveLocation.coords && (
+                      <p className="text-xs text-stone-500 mt-1">
+                        Tọa độ: {selectedUnit.graveLocation.coords.lat}, {selectedUnit.graveLocation.coords.lng}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => onUnitClick?.(selectedUnit.unitUid)}
+                  className="w-full py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors text-sm"
+                >
+                  Xem chi tiết
+                </button>
+              </div>
+            )}
+
+            {/* Legend */}
+            <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg p-3 text-xs border border-stone-200">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full"></div>
+                  <span>Thành viên gia phả</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-3 h-3 text-purple-500" />
+                  <span>Vị trí mộ phần</span>
+                </div>
+                {accessControl.canViewGraveDetails && (
+                  <div className="text-stone-600 italic">
+                    * Hiển thị chi tiết mộ phần
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

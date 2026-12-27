@@ -652,7 +652,6 @@ function RelativeCard({ unit, relation, onSelectUnit, onShowFlashcard }: Relativ
           )}
         </div>
       </div>
-    >
       <div className="flex items-start gap-3">
         {/* Avatar */}
         <div className="relative flex-shrink-0">

@@ -115,6 +115,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
       },
     },
   },
+  enableResponsiveTesting: false,
 };
 
 export const INITIAL_PROPOSALS: Proposal[] = [

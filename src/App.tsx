@@ -13,6 +13,7 @@ import { AncestralHallArena } from './components/AncestralHallArena';
 import { HeritageAndImport } from './components/HeritageAndImport';
 import { SystemSettingsPage } from './components/SystemSettingsPage';
 import { ReviewOverlay } from './components/ReviewOverlay';
+import { ResponsiveTester } from './components/ResponsiveTester';
 import { AdminReviewManagementPage } from './pages/AdminReviewManagementPage';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import {
@@ -2748,6 +2749,8 @@ export function App() {
           mobileMenuOpen={mobileMenuOpen}
           onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         />
+
+        {systemSettings.enableResponsiveTesting && <ResponsiveTester enabled={true} />}
 
         <WorkspaceToolbar
           prefs={effectivePrefs}

@@ -39,6 +39,7 @@ import { OfferingSvgVisual } from './OfferingVisual';
 import { WalletAnalyticsChart } from './WalletAnalyticsChart';
 import { CoupletsDisplay } from './CoupletsDisplay';
 import { PaymentMockOverlay } from './PaymentMockOverlay';
+import { MockQRInterface } from './MockQRInterface';
 import { confirmedCouplets, pendingCouplets, draftCouplets } from '../data/coupletsData';
 import { createAccessControlMatrix, getVisiblePlacementSlots } from '../utils/accessControl';
 
@@ -173,6 +174,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
   const [mockPaymentItem, setMockPaymentItem] = useState<OfferingItem | null>(null);
   const [mockPaymentAmount, setMockPaymentAmount] = useState(0);
   const [mockPaymentCurrency, setMockPaymentCurrency] = useState<'VND' | 'POINTS'>('VND');
+  const [showQRInterface, setShowQRInterface] = useState(false);
 
   // Wallet top-up state
   const [bankTopUpAmount, setBankTopUpAmount] = useState<number>(500000);
@@ -426,6 +428,19 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
       type: 'success',
       text: `Giao dịch thử nghiệm thành công! ${mockPaymentAmount.toLocaleString('vi-VN')} ${mockPaymentCurrency} đã được cộng.`
     });
+  };
+
+  const handleShowQRInterface = (item: OfferingItem, amount: number, currency: 'VND' | 'POINTS') => {
+    setMockPaymentItem(item);
+    setMockPaymentAmount(amount);
+    setMockPaymentCurrency(currency);
+    setShowQRInterface(true);
+    setShowPaymentMock(false);
+  };
+
+  const handleQRPaymentComplete = () => {
+    handleMockPaymentComplete();
+    setShowQRInterface(false);
   };
 
   const inspectedOfferings = offeringsBySlot.get(inspectedSlot.id) || [];
@@ -1143,7 +1158,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
 
                         <button
                           type="button"
-                          onClick={() => handleShowMockPayment(selectedItem, selectedItem.realValueVnd, 'VND')}
+                          onClick={() => handleShowQRInterface(selectedItem, selectedItem.realValueVnd, 'VND')}
                           className="w-full flex items-center justify-between gap-2 p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
                         >
                           <span className="flex items-center gap-2">
@@ -1599,6 +1614,31 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
           onClose={() => setShowPaymentMock(false)}
           onMockPayment={handleMockPaymentComplete}
         />
+      )}
+
+      {/* Mock QR Interface */}
+      {showQRInterface && mockPaymentItem && (
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-stone-900 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-semibold text-stone-950 dark:text-stone-50">
+                Thanh toán QR Mô Phỏng
+              </h3>
+              <button
+                onClick={() => setShowQRInterface(false)}
+                className="p-2 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-md transition-colors"
+              >
+                <X className="w-5 h-5 text-stone-500" />
+              </button>
+            </div>
+            <MockQRInterface
+              item={mockPaymentItem}
+              amount={mockPaymentAmount}
+              currency={mockPaymentCurrency}
+              onPaymentComplete={handleQRPaymentComplete}
+            />
+          </div>
+        </div>
       )}
     </section>
   );

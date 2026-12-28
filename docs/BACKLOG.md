@@ -26,7 +26,7 @@
   - Implemented search/filter functionality and category browsing
   - Added contribution-based virtual currency earning system
   - All functionality uses virtual currency only, no real payment processing
-- [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao界面 tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
+- [x] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao界面 tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật. *(2026-12-28: đã tạo MockQRInterface component, tích hợp vào AncestralHallArena với QR mock payment và warning rõ ràng)*
 - [ ] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định.
 - [ ] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck.
 

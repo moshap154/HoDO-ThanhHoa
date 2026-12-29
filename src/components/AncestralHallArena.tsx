@@ -531,7 +531,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
-                Mặt bằng CSS Grid (3D / 2D)
+                Mặt bằng 3D / 2D
               </button>
               <button
                 type="button"
@@ -1091,7 +1091,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                           onChange={() => setPaymentMethod('free_ritual')}
                           className="accent-[#991B1B]"
                         />
-                        <span>Miễn phí tâm linh (0 đ) — Đặt ngay lên ban thờ</span>
+                        <span>Miễn phí tâm linh — Đặt ngay lên ban thờ</span>
                       </label>
                     )}
                     {accessControl.canBuyWithVirtualPoints && selectedItem.virtualMeritCost > 0 && (
@@ -1104,7 +1104,7 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                             onChange={() => setPaymentMethod('wallet_virtual')}
                             className="accent-[#991B1B]"
                           />
-                          <span>Ví Điểm Thành Tâm (Ảo)</span>
+                          <span>Ví Điểm Thành Tâm</span>
                         </span>
                         <span className="font-mono-tabular font-semibold text-amber-800 dark:text-amber-300">
                           {selectedItem.virtualMeritCost} điểm
@@ -1501,10 +1501,10 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
                       className="w-full px-2.5 py-2 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 min-h-[40px]"
                     >
                       <option value="wallet_virtual">
-                        Ví Điểm Ảo ({wallet.virtualPointsBalance} điểm)
+                        Ví Điểm Ảo · {wallet.virtualPointsBalance} điểm
                       </option>
                       <option value="wallet_vnd">
-                        Ví VNĐ ({wallet.vndPrepaidBalance.toLocaleString('vi-VN')} đ)
+                        Ví VNĐ · {wallet.vndPrepaidBalance.toLocaleString('vi-VN')} đ
                       </option>
                     </select>
                   </div>

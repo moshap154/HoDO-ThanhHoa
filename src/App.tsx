@@ -15,6 +15,9 @@ import { SystemSettingsPage } from './components/SystemSettingsPage';
 import { ReviewOverlay } from './components/ReviewOverlay';
 import { AdminReviewManagementPage } from './pages/AdminReviewManagementPage';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
+import { QuickSearchModal } from './components/QuickSearchModal';
+import { KinshipModal } from './components/KinshipModal';
+import { PrintPosterModal } from './components/PrintPosterModal';
 import {
   DEFAULT_MEMBER_WALLET,
   DEFAULT_SYSTEM_SETTINGS,
@@ -93,6 +96,16 @@ import {
   testFirestoreConnection,
 } from './utils/firebaseClient';
 import {
+  DEFAULT_CLAN_PROFILE,
+  formatClanDocumentTitle,
+  resolveClanProfile,
+} from './utils/clanProfile';
+import {
+  downloadClanExportPng,
+  downloadClanExportSvg,
+  type ClanExportActions,
+} from './utils/clanExport';
+import {
   createEventCommentInFirestore,
   listMyMapConfigsFromFirestore,
   listUserRolesForAdmin,
@@ -101,10 +114,12 @@ import {
   reconcileFundTxInFirestore,
   recordBankTopupToFirestore,
   reviewProposalWithBatch,
+  saveClanProfileToFirestore,
   saveDashboardConfigToFirestore,
   saveMapLocationToFirestore,
   saveMyMapConfigToFirestore,
   submitProposalToFirestore,
+  subscribeToClanProfile,
   subscribeToDashboardConfig,
   updateTributeModerationInFirestore,
   updateUserRoleByAdmin,
@@ -202,7 +217,28 @@ export function App() {
 
   const prevEffectiveOfflineRef = useRef<boolean | null>(null);
   const prevAuthUidRef = useRef<string | null>(null);
+  const treeExportHandlersRef = useRef<ClanExportActions | null>(null);
+  const handleRegisterExportHandlers = useCallback((actions: ClanExportActions | null) => {
+    treeExportHandlersRef.current = actions;
+  }, []);
   const [reviewSubmissions, setReviewSubmissions] = useState<any[]>([]);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [kinshipOpen, setKinshipOpen] = useState(false);
+  const [kinshipInitialAUid, setKinshipInitialAUid] = useState<string | null>(null);
+  const [printPosterOpen, setPrintPosterOpen] = useState(false);
+  const [dynamicRootUid, setDynamicRootUid] = useState<string | null>(null);
+  const [kinshipPathUids, setKinshipPathUids] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
 
   const showNotice = useCallback((msg: string) => {
     setBannerMessage(msg);
@@ -316,7 +352,11 @@ export function App() {
               Array.isArray(parsed.myMapConfigs) && parsed.myMapConfigs.length > 0
                 ? parsed.myMapConfigs
                 : SAMPLE_MY_MAP_CONFIGS,
-            systemSettings: parsed.systemSettings || DEFAULT_SYSTEM_SETTINGS,
+            systemSettings: {
+              ...DEFAULT_SYSTEM_SETTINGS,
+              ...(parsed.systemSettings || {}),
+              clanProfile: resolveClanProfile(parsed.systemSettings),
+            },
             dispatchLogs: parsed.dispatchLogs || [],
             wallet: parsed.wallet || DEFAULT_MEMBER_WALLET,
             placedOfferings: parsed.placedOfferings || SAMPLE_PLACED_OFFERINGS,
@@ -347,6 +387,7 @@ export function App() {
   useEffect(() => {
     let unsubAuth: (() => void) | undefined;
     let unsubConfig: (() => void) | undefined;
+    let unsubClanProfile: (() => void) | undefined;
 
     try {
       const { auth } = getFirebaseServices();
@@ -482,6 +523,22 @@ export function App() {
             : prev
         );
       });
+      unsubClanProfile = subscribeToClanProfile((remoteProfile) => {
+        if (!remoteProfile) return;
+        const resolved = resolveClanProfile({ clanProfile: remoteProfile });
+        setState((prev) =>
+          prev
+            ? {
+                ...prev,
+                systemSettings: {
+                  ...(prev.systemSettings || DEFAULT_SYSTEM_SETTINGS),
+                  clanDisplayName: resolved.displayName,
+                  clanProfile: resolved,
+                },
+              }
+            : prev
+        );
+      });
     } catch {
       setFirestoreConnected(false);
     }
@@ -489,6 +546,7 @@ export function App() {
     return () => {
       unsubAuth?.();
       unsubConfig?.();
+      unsubClanProfile?.();
     };
   }, [showNotice]);
 
@@ -506,6 +564,15 @@ export function App() {
     root.classList.add(`font-scale-${fontScale}`);
     root.lang = state.prefs.language || 'vi';
   }, [state?.prefs]);
+
+  const clanProfile = useMemo(
+    () => resolveClanProfile(state?.systemSettings),
+    [state?.systemSettings]
+  );
+
+  useEffect(() => {
+    document.title = formatClanDocumentTitle(clanProfile);
+  }, [clanProfile]);
 
   // Open member profile directly when scanned via personal QR code (?uid=...)
   useEffect(() => {
@@ -907,12 +974,12 @@ export function App() {
 
   const handleQuickShare = async () => {
     const shareUrl = window.location.href;
-    const shareTitle = `${state.dataset.familyName} — Nền tảng Gia Phả Trực Tuyến`;
+    const shareTitle = `${clanProfile.displayName}${clanProfile.originRegion ? ` (${clanProfile.originRegion})` : ''} — Nền tảng Gia Phả Trực Tuyến`;
     try {
       if (navigator.share) {
         await navigator.share({
           title: shareTitle,
-          text: 'Tra cứu phả đồ, lịch giỗ và di sản dòng họ Đỗ Tự Huy.',
+          text: `Tra cứu phả đồ, lịch giỗ và di sản ${clanProfile.displayName}${clanProfile.originRegion ? ` nguồn gốc ${clanProfile.originRegion}` : ''}.`,
           url: shareUrl,
         });
         return;
@@ -937,7 +1004,7 @@ export function App() {
       const newReview: any = {
         id: reviewId,
         submittedAt: new Date(),
-        submittedBy: authSession.user?.uid || '',
+        submittedBy: authSession.uid || '',
         submittedByRole: effectiveRole,
         pageUrl: window.location.href,
         position: reviewData.position,
@@ -1653,6 +1720,16 @@ export function App() {
       return;
     }
     const now = new Date().toISOString();
+    const nextProfile = resolveClanProfile(nextSettings);
+    const normalizedSettings: SystemSettings = {
+      ...nextSettings,
+      clanDisplayName: nextProfile.displayName,
+      clanProfile: {
+        ...nextProfile,
+        updatedAt: now,
+        updatedByUid: authSession.uid || 'local_admin',
+      },
+    };
     const auditEntry: AuditLogEntry = {
       id: `aud_sys_${Date.now()}`,
       timestamp: now,
@@ -1660,17 +1737,24 @@ export function App() {
       actorRole: effectiveRole,
       action: 'SYSTEM_SETTINGS_UPDATE',
       targetUid: 'system_settings',
-      summary: `Cập nhật cài đặt hệ thống (báo trước ${nextSettings.anniversaryAutomation.leadDaysBefore} ngày · ưu tiên ${nextSettings.anniversaryAutomation.channelPriority.join(' → ')})`,
+      summary: `Cập nhật cài đặt hệ thống (${nextProfile.displayName}${nextProfile.originRegion ? ` · ${nextProfile.originRegion}` : ''} · báo trước ${normalizedSettings.anniversaryAutomation.leadDaysBefore} ngày)`,
     };
     setState((prev) =>
       prev
         ? {
             ...prev,
-            systemSettings: nextSettings,
+            systemSettings: normalizedSettings,
             auditLogs: [auditEntry, ...prev.auditLogs],
           }
         : prev
     );
+    if (isTrueAdmin && authSession.uid && !isOfflineEffective) {
+      void saveClanProfileToFirestore(nextProfile, authSession.uid).catch(() => {
+        showNotice('Đã lưu cục bộ (chưa đồng bộ được thông tin dòng họ lên Firestore).');
+      });
+      showNotice('Đã lưu cấu hình & đồng bộ thông tin dòng họ lên Firestore.');
+      return;
+    }
     showNotice('Đã lưu cấu hình cài đặt hệ thống.');
   };
 
@@ -1680,7 +1764,11 @@ export function App() {
       prev
         ? {
             ...prev,
-            systemSettings: DEFAULT_SYSTEM_SETTINGS,
+            systemSettings: {
+              ...DEFAULT_SYSTEM_SETTINGS,
+              clanDisplayName: DEFAULT_CLAN_PROFILE.displayName,
+              clanProfile: { ...DEFAULT_CLAN_PROFILE },
+            },
           }
         : prev
     );
@@ -2742,8 +2830,26 @@ export function App() {
         <Header
           activeTab={activeTab}
           language={language}
+          clanProfile={clanProfile}
           onSelectTab={setActiveTab}
           onOpenProposalModal={() => openProposeForUnit(null, 'edit_profile')}
+          onExportPng={() => {
+            if (activeTab === 'tree' && treeExportHandlersRef.current) {
+              treeExportHandlersRef.current.exportPng();
+            } else {
+              downloadClanExportPng(scopedDataset.units, clanProfile);
+            }
+          }}
+          onExportSvg={() => {
+            if (activeTab === 'tree' && treeExportHandlersRef.current) {
+              treeExportHandlersRef.current.exportSvg();
+            } else {
+              downloadClanExportSvg(scopedDataset.units, clanProfile);
+            }
+          }}
+          onExportPdf={() => {
+            setPrintPosterOpen(true);
+          }}
           canSubmitProposal={perms.canSubmitProposal}
           mobileMenuOpen={mobileMenuOpen}
           onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
@@ -2785,6 +2891,7 @@ export function App() {
                 units={scopedDataset.units}
                 rawUnitsCount={state.dataset.units.length}
                 familyName={scopedDataset.familyName}
+                clanProfile={clanProfile}
                 proposals={state.proposals}
                 events={state.events}
                 tributes={state.tributes}
@@ -2839,6 +2946,7 @@ export function App() {
           {activeTab === 'tree' && (
             <TreeExplorer
               dataset={scopedDataset}
+              clanProfile={clanProfile}
               elderMode={effectivePrefs.elderMode}
               reducedMotion={effectivePrefs.reducedMotion}
               focusMode={focusMode}
@@ -2854,6 +2962,21 @@ export function App() {
               onRequestFlyTo={triggerFlyToUnit}
               onOpenProfile={(uid) => setSelectedUnitUid(uid)}
               onChangeLineagePalette={(paletteId) => setLineagePalette(paletteId)}
+              onRegisterExportHandlers={handleRegisterExportHandlers}
+              onOpenQuickSearch={() => setQuickSearchOpen(true)}
+              onOpenKinship={(uid) => {
+                setKinshipInitialAUid(uid || highlightedUnitUid || null);
+                setKinshipOpen(true);
+              }}
+              onOpenPrintPoster={() => setPrintPosterOpen(true)}
+              dynamicRootUid={dynamicRootUid}
+              onChangeDynamicRoot={(uid) => {
+                setDynamicRootUid(uid);
+                setActiveTab('tree');
+              }}
+              kinshipPathUids={kinshipPathUids}
+              onClearKinshipPath={() => setKinshipPathUids(new Set())}
+              onQuickAddChild={(unit) => openProposeForUnit(unit, 'add_member')}
             />
           )}
 
@@ -2965,6 +3088,7 @@ export function App() {
               focusedMapUnitUid={focusedMapUnitUid}
               pendingLocationsCount={pendingLocationsCount}
               lastSyncedAt={effectivePrefs.lastSyncedAt}
+              clanFamilyName={clanProfile.shortName}
               onSelectUnit={(uid) => setSelectedUnitUid(uid)}
               onSaveMapLocation={handleSaveMapLocation}
               onSubmitLocationProposal={handleSubmitLocationProposal}
@@ -2996,6 +3120,7 @@ export function App() {
               wallet={state.wallet || DEFAULT_MEMBER_WALLET}
               placedOfferings={state.placedOfferings || SAMPLE_PLACED_OFFERINGS}
               tributes={state.tributes}
+              firestoreConnected={firestoreConnected}
               onSaveSettings={handleSaveSystemSettings}
               onResetSettings={handleResetSystemSettings}
               onUpdatePrefs={updatePrefs}
@@ -3010,15 +3135,22 @@ export function App() {
             />
           )}
 
-          {activeTab === 'review' && (
+          {(activeTab as string) === 'review' && (
             <AdminReviewManagementPage authSession={authSession} />
           )}
         </main>
 
         <footer className="no-print border-t border-stone-200 dark:border-stone-800 bg-[#F3EFE6]/40 dark:bg-[#181614] py-6 px-4 sm:px-6 text-xs text-stone-500 dark:text-stone-400">
           <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-            <div>
-              Gia Phả Dòng Họ Đỗ Tự Huy · Bảo tồn phả hệ &amp; kết nối đa thế hệ
+            <div data-testid="footer-clan-info">
+              Gia Phả {clanProfile.displayName}
+              {clanProfile.originRegion ? ` · ${clanProfile.originRegion}` : ''}
+              {clanProfile.tagline ? ` · ${clanProfile.tagline}` : ''}
+              {(clanProfile.contactPerson || clanProfile.contactEmail) && (
+                <span className="ml-2 text-stone-400 dark:text-stone-500">
+                  ({[clanProfile.contactPerson, clanProfile.contactEmail].filter(Boolean).join(' · ')})
+                </span>
+              )}
             </div>
             <div>
               Dữ liệu phả đồ gốc trích từ <code className="font-mono-tabular">gia_pha_ho_do_v1.1_152_thanh_vien_48a7105e.json</code> · Các mục lịch giỗ, quỹ và địa điểm mẫu được gắn nhãn rõ ràng
@@ -3116,10 +3248,53 @@ export function App() {
       />
 
       <ReviewOverlay
-        enabled={state.systemSettings.review?.enabled || false}
+        enabled={state.systemSettings?.review?.enabled || false}
         onSubmitReview={handleSubmitReview}
         authSession={authSession}
         effectiveRole={effectiveRole}
+      />
+
+      <QuickSearchModal
+        open={quickSearchOpen}
+        units={scopedDataset.units}
+        onClose={() => setQuickSearchOpen(false)}
+        onJumpToUnit={(uid) => {
+          setActiveTab('tree');
+          setHighlightedUnitUid(uid);
+          triggerFlyToUnit(uid);
+        }}
+        onOpenProfile={(uid) => setSelectedUnitUid(uid)}
+        onSetRoot={(uid) => {
+          setDynamicRootUid(uid);
+          setActiveTab('tree');
+          setHighlightedUnitUid(uid);
+        }}
+        onOpenKinship={(uid) => {
+          setKinshipInitialAUid(uid);
+          setKinshipOpen(true);
+        }}
+      />
+
+      <KinshipModal
+        open={kinshipOpen}
+        units={scopedDataset.units}
+        initialUnitAUid={kinshipInitialAUid}
+        onClose={() => setKinshipOpen(false)}
+        onHighlightPathOnTree={(pathUids, focusUid) => {
+          setKinshipPathUids(new Set(pathUids));
+          setDynamicRootUid(null);
+          setActiveTab('tree');
+          setHighlightedUnitUid(focusUid);
+          triggerFlyToUnit(focusUid);
+        }}
+      />
+
+      <PrintPosterModal
+        open={printPosterOpen}
+        units={scopedDataset.units}
+        clanProfile={clanProfile}
+        isPublicRole={effectiveRole === 'guest'}
+        onClose={() => setPrintPosterOpen(false)}
       />
       </div>
     </div>

@@ -820,8 +820,15 @@ export function exportToGedcom(units: ClanUnit[], familyName = 'Đỗ'): string 
 
     lines.push(`0 @F_${u.uid}@ FAM`);
     lines.push(`1 HUSB ${husbId}`);
-    if (u.wives[0]) {
-      lines.push(`1 WIFE @I_${u.uid}_W${u.wives[0].order}@`);
+    for (const w of [...u.wives].sort((a, b) => a.order - b.order)) {
+      lines.push(`1 WIFE @I_${u.uid}_W${w.order}@`);
+      if (w.order > 1) {
+        lines.push(`2 NOTE Vo thu ${w.order}`);
+      }
+    }
+    if (u.marriageDate) {
+      lines.push('1 MARR');
+      lines.push(`2 DATE ${u.marriageDate}`);
     }
     const children = childrenByParent.get(u.uid) || [];
     for (const c of children) {

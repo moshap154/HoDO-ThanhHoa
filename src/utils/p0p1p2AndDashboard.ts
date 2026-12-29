@@ -490,6 +490,7 @@ export const UI_LABELS: Record<
       settings: string;
     };
     actions: {
+      exportPrint: string;
       propose: string;
       signInGoogle: string;
       signOut: string;
@@ -502,41 +503,43 @@ export const UI_LABELS: Record<
   vi: {
     nav: {
       dashboard: 'Tổng quan',
-      tree: 'Phả Đồ',
-      directory: 'Thành Viên',
-      ancestral_hall: 'Nhà Thờ Tổ Trực Tuyến',
-      rituals: 'Lịch & Tưởng Niệm',
-      proposals: 'Đề Xuất',
-      heritage: 'Tư Liệu',
+      tree: 'Phả đồ',
+      directory: 'Thành viên',
+      ancestral_hall: 'Nhà thờ Tổ',
+      rituals: 'Lịch giỗ',
+      proposals: 'Đề xuất',
+      heritage: 'Tư liệu',
       settings: 'Cài đặt',
     },
     actions: {
-      propose: 'Đề Xuất Bổ Sung',
+      exportPrint: 'Xuất bản in',
+      propose: 'Gửi đề xuất',
       signInGoogle: 'Đăng nhập Google',
       signOut: 'Đăng xuất',
-      quickShare: 'Chia sẻ nhanh',
-      simpleMode: 'Đơn giản (Lớn tuổi)',
+      quickShare: 'Chia sẻ',
+      simpleMode: 'Đơn giản',
       proMode: 'Chuyên nghiệp',
     },
   },
   en: {
     nav: {
       dashboard: 'Overview',
-      tree: 'Family Tree',
+      tree: 'Tree',
       directory: 'Members',
       ancestral_hall: 'Ancestral Hall',
-      rituals: 'Events & Memorials',
+      rituals: 'Memorials',
       proposals: 'Proposals',
       heritage: 'Archives',
       settings: 'Settings',
     },
     actions: {
-      propose: 'Submit Proposal',
-      signInGoogle: 'Sign in with Google',
+      exportPrint: 'Print / Export',
+      propose: 'Propose',
+      signInGoogle: 'Sign in',
       signOut: 'Sign out',
-      quickShare: 'Quick Share',
-      simpleMode: 'Simple (Senior)',
-      proMode: 'Pro View',
+      quickShare: 'Share',
+      simpleMode: 'Simple',
+      proMode: 'Pro',
     },
   },
 };

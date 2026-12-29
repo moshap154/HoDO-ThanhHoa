@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, Calendar, Flame, Landmark, Radio } from 'lucide-react';
+import { Bell, Calendar, Download, Flame, Landmark, Radio } from 'lucide-react';
 import type {
   ClanEvent,
   ClanUnit,
@@ -10,6 +10,7 @@ import type {
   RoleId,
 } from '../types/genealogy';
 import { formatPersonDisplayName } from '../utils/genealogyParser';
+import { downloadClanEventsIcs } from '../utils/dataQualityAndIcs';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
 
 interface RitualsAndEventsProps {
@@ -139,7 +140,7 @@ export const RitualsAndEvents: React.FC<RitualsAndEventsProps> = ({
             onClick={onOpenAncestralHall}
             className="px-3.5 py-2 rounded-md border border-[#991B1B]/40 text-xs font-medium text-[#991B1B] dark:text-red-400 hover:bg-[#991B1B]/5 whitespace-nowrap shrink-0 min-h-[38px]"
           >
-            Vào Nhà Thờ Tổ Trực Tuyến (Đặt lễ vật &amp; Ví) →
+            Vào Nhà thờ Tổ →
           </button>
         )}
       </div>
@@ -275,16 +276,28 @@ export const RitualsAndEvents: React.FC<RitualsAndEventsProps> = ({
               Lịch Sự Kiện, Ngày Giỗ &amp; Kết Nối Trực Tuyến
             </h2>
           </div>
-          {perms.canSubmitProposal && onCreateEvent && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              data-testid="toggle-create-event-btn"
-              onClick={() => setCreateEventOpen((v) => !v)}
-              className="px-3 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-medium min-h-[36px]"
+              data-testid="export-ics-btn"
+              onClick={() => downloadClanEventsIcs(events)}
+              title="Tải tệp lịch giỗ .ics để nhập vào Google Calendar hoặc Apple Calendar"
+              className="px-3 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-medium min-h-[36px] inline-flex items-center gap-1.5"
             >
-              {createEventOpen ? 'Đóng mẫu tạo sự kiện' : '+ Tạo Sự kiện / Lễ Giỗ'}
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Xuất lịch .ics</span>
             </button>
-          )}
+            {perms.canSubmitProposal && onCreateEvent && (
+              <button
+                type="button"
+                data-testid="toggle-create-event-btn"
+                onClick={() => setCreateEventOpen((v) => !v)}
+                className="px-3 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-medium min-h-[36px]"
+              >
+                {createEventOpen ? 'Đóng mẫu tạo sự kiện' : '+ Tạo Sự kiện / Lễ Giỗ'}
+              </button>
+            )}
+          </div>
         </div>
 
         {createEventOpen && onCreateEvent && (
@@ -554,7 +567,7 @@ export const RitualsAndEvents: React.FC<RitualsAndEventsProps> = ({
                   onClick={onOpenSystemSettings}
                   className="mt-1 text-xs font-medium text-[#991B1B] dark:text-red-400 hover:underline underline-offset-4"
                 >
-                  Mở Cài đặt luồng thông báo giỗ tự động (Zalo / MXH / SMS) →
+                  Cài đặt nhắc giỗ tự động →
                 </button>
               )}
             </div>
@@ -579,8 +592,8 @@ export const RitualsAndEvents: React.FC<RitualsAndEventsProps> = ({
                 className="px-2.5 py-2 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 min-h-[38px]"
               >
                 <option value="web">Thông báo trên Web</option>
-                <option value="email">Email (Cần cấu hình SMTP)</option>
-                <option value="sms">SMS (Cần cấu hình nhà mạng)</option>
+                <option value="email">Email</option>
+                <option value="sms">SMS</option>
               </select>
               <label className="sr-only" htmlFor="notify-digest">Tần suất</label>
               <select
@@ -660,7 +673,7 @@ export const RitualsAndEvents: React.FC<RitualsAndEventsProps> = ({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label htmlFor="fund-amount" className="block text-xs font-medium mb-1">
-                        Số tiền dự kiến (VNĐ)
+                        Số tiền dự kiến
                       </label>
                       <input
                         id="fund-amount"

@@ -18,6 +18,7 @@ import type {
   AuthSessionState,
   ClanEvent,
   ClanMyMapConfig,
+  ClanProfileSettings,
   ClanUnit,
   DashboardRoleConfig,
   EventComment,
@@ -27,6 +28,7 @@ import type {
   RoleId,
   UserRoleDirectoryEntry,
 } from '../types/genealogy';
+import { buildClanProfileFirestorePayload } from './clanProfile';
 import {
   BOOTSTRAP_ADMIN_EMAIL,
   CLAN_FIRESTORE_ID,
@@ -161,6 +163,49 @@ export async function saveDashboardConfigToFirestore(
       updatedAt: new Date().toISOString(),
       updatedByUid: adminUid,
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeToClanProfile(
+  onProfile: (profile: ClanProfileSettings | null) => void
+): Unsubscribe {
+  const { db } = getFirebaseServices();
+  const path = `clans/${CLAN_FIRESTORE_ID}/clanSettings/global`;
+  const ref = doc(db, 'clans', CLAN_FIRESTORE_ID, 'clanSettings', 'global');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        onProfile(snap.data() as ClanProfileSettings);
+      } else {
+        onProfile(null);
+      }
+    },
+    (error) => {
+      // Public fallback silently keeps local/default clan profile if offline or rules not yet deployed
+      if (
+        error.message.includes('offline') ||
+        error.message.toLowerCase().includes('permission')
+      ) {
+        onProfile(null);
+        return;
+      }
+      handleFirestoreError(error, OperationType.GET, path);
+    }
+  );
+}
+
+export async function saveClanProfileToFirestore(
+  profile: ClanProfileSettings,
+  adminUid: string
+): Promise<void> {
+  const { db } = getFirebaseServices();
+  const path = `clans/${CLAN_FIRESTORE_ID}/clanSettings/global`;
+  try {
+    const ref = doc(db, 'clans', CLAN_FIRESTORE_ID, 'clanSettings', 'global');
+    await setDoc(ref, buildClanProfileFirestorePayload(profile, adminUid));
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

@@ -165,6 +165,10 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
     birthPlace: '',
     occupation: '',
     motherName: '',
+    motherSpouseUid: '',
+    relationshipType: 'biological' as 'biological' | 'adopted' | 'step',
+    marriageStatus: 'married' as 'married' | 'divorced' | 'widowed',
+    marriageDate: '',
     hometown: '',
     residenceArea: '',
     residenceHistoryText: '',
@@ -236,6 +240,10 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
       birthPlace: unit.birthPlace || '',
       occupation: unit.occupation || '',
       motherName: unit.motherName || '',
+      motherSpouseUid: unit.motherSpouseUid || '',
+      relationshipType: unit.relationshipType || 'biological',
+      marriageStatus: unit.marriageStatus || 'married',
+      marriageDate: unit.marriageDate || '',
       hometown: unit.hometown || '',
       residenceArea: unit.residenceArea || '',
       residenceHistoryText: (unit.residenceHistory || []).join('\n'),
@@ -391,7 +399,14 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   const avatarInitials = getDisplayInitials(unit.husband.name || primaryTitle);
   const profileShareUrl = `${window.location.origin}/?uid=${encodeURIComponent(unit.uid)}`;
 
-  const motherDisplay = unit.motherName
+  const resolvedMotherSpouse =
+    unit.motherSpouseUid && parent
+      ? parent.wives.find((w) => w.uid === unit.motherSpouseUid)
+      : undefined;
+
+  const motherDisplay = resolvedMotherSpouse
+    ? formatPersonDisplayName(resolvedMotherSpouse.title, resolvedMotherSpouse.name)
+    : unit.motherName
     ? unit.motherName
     : parent?.wives[0]
     ? formatPersonDisplayName(parent.wives[0].title, parent.wives[0].name)
@@ -463,6 +478,10 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         birthCoords: idForm.birthCoords,
         occupation: idForm.occupation.trim() || undefined,
         motherName: idForm.motherName.trim() || undefined,
+        motherSpouseUid: idForm.motherSpouseUid || undefined,
+        relationshipType: idForm.relationshipType,
+        marriageStatus: idForm.marriageStatus,
+        marriageDate: idForm.marriageDate.trim() || undefined,
         hometown: idForm.hometown.trim() || undefined,
         residenceArea: idForm.residenceArea.trim() || undefined,
         residenceHistory,
@@ -1203,6 +1222,84 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                             />
                           </label>
                           <label className="block space-y-1">
+                            <span className="text-stone-600 dark:text-stone-400">Chọn Mẹ từ phối ngẫu của cha</span>
+                            <select
+                              data-testid="profile-mother-spouse-select"
+                              value={idForm.motherSpouseUid}
+                              onChange={(e) => {
+                                const selectedUid = e.target.value;
+                                const matchedWife = parent?.wives.find((w) => w.uid === selectedUid);
+                                setIdForm((prev) => ({
+                                  ...prev,
+                                  motherSpouseUid: selectedUid,
+                                  motherName: matchedWife
+                                    ? formatPersonDisplayName(matchedWife.title, matchedWife.name)
+                                    : prev.motherName,
+                                }));
+                              }}
+                              disabled={!parent || parent.wives.length === 0}
+                              className="w-full px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm disabled:opacity-60"
+                            >
+                              <option value="">
+                                {parent && parent.wives.length > 0
+                                  ? '-- Chọn theo danh sách vợ của cha --'
+                                  : '-- Cha chưa có danh sách phối ngẫu --'}
+                              </option>
+                              {parent?.wives.map((w, idx) => (
+                                <option key={w.uid} value={w.uid}>
+                                  {idx === 0 ? 'Vợ cả' : `Vợ ${idx + 1}`}: {formatPersonDisplayName(w.title, w.name)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block space-y-1">
+                            <span className="text-stone-600 dark:text-stone-400">Quan hệ với cha mẹ</span>
+                            <select
+                              data-testid="profile-relationship-type-select"
+                              value={idForm.relationshipType}
+                              onChange={(e) =>
+                                setIdForm({
+                                  ...idForm,
+                                  relationshipType: e.target.value as 'biological' | 'adopted' | 'step',
+                                })
+                              }
+                              className="w-full px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm"
+                            >
+                              <option value="biological">Con ruột</option>
+                              <option value="adopted">Con nuôi</option>
+                              <option value="step">Con riêng</option>
+                            </select>
+                          </label>
+                          <label className="block space-y-1">
+                            <span className="text-stone-600 dark:text-stone-400">Tình trạng hôn nhân</span>
+                            <select
+                              data-testid="profile-marriage-status-select"
+                              value={idForm.marriageStatus}
+                              onChange={(e) =>
+                                setIdForm({
+                                  ...idForm,
+                                  marriageStatus: e.target.value as 'married' | 'divorced' | 'widowed',
+                                })
+                              }
+                              className="w-full px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm"
+                            >
+                              <option value="married">Đang kết hôn / Đã lập gia đình</option>
+                              <option value="divorced">Đã ly hôn</option>
+                              <option value="widowed">Góa bụa</option>
+                            </select>
+                          </label>
+                          <label className="block space-y-1">
+                            <span className="text-stone-600 dark:text-stone-400">Ngày / Năm kết hôn</span>
+                            <input
+                              type="text"
+                              data-testid="profile-marriage-date-input"
+                              value={idForm.marriageDate}
+                              onChange={(e) => setIdForm({ ...idForm, marriageDate: e.target.value })}
+                              placeholder="VD: 1998 hoặc 12/05/1998"
+                              className="w-full px-3 py-2 rounded border border-stone-300 dark:border-stone-700 bg-transparent text-sm"
+                            />
+                          </label>
+                          <label className="block space-y-1">
                             <span className="text-stone-600 dark:text-stone-400">Ngày giỗ Âm lịch (nếu đã khuất)</span>
                             <input
                               type="text"
@@ -1743,6 +1840,27 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                         <div className="mt-1 text-sm font-medium text-stone-900 dark:text-stone-100">
                           {motherDisplay}
                         </div>
+                        {(unit.relationshipType && unit.relationshipType !== 'biological') ||
+                        (unit.marriageStatus && unit.marriageStatus !== 'married') ||
+                        unit.marriageDate ? (
+                          <div className="mt-1.5 text-xs text-stone-600 dark:text-stone-400">
+                            {[
+                              unit.relationshipType === 'adopted'
+                                ? 'Con nuôi'
+                                : unit.relationshipType === 'step'
+                                ? 'Con riêng'
+                                : '',
+                              unit.marriageStatus === 'divorced'
+                                ? 'Đã ly hôn'
+                                : unit.marriageStatus === 'widowed'
+                                ? 'Góa bụa'
+                                : '',
+                              unit.marriageDate ? `Cưới: ${unit.marriageDate}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
 
@@ -2171,7 +2289,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
                           onClick={() => onNavigateTab('ancestral_hall')}
                           className="text-xs font-medium text-[#991B1B] dark:text-red-400 hover:underline whitespace-nowrap shrink-0"
                         >
-                          Vào Nhà Thờ Tổ Trực Tuyến →
+                          Vào Nhà thờ Tổ →
                         </button>
                       </div>
                       {slotOfferings.length === 0 ? (

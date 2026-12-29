@@ -3,19 +3,20 @@ import {
   ChevronDown,
   ChevronRight,
   Crosshair,
-  Download,
+  FoldVertical,
   Maximize2,
   Minimize2,
-  Printer,
   RotateCcw,
   Search,
   UserCheck,
+  Users,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import type {
   BranchSummary,
+  ClanProfileSettings,
   ClanUnit,
   ParsedClanDataset,
   TreeNode,
@@ -44,7 +45,20 @@ import {
   zoomCameraAtPoint,
   type CameraState,
 } from '../utils/zoomHelpers';
+import {
+  downloadClanExportPng,
+  downloadClanExportSvg,
+  downloadPngFromSvgString,
+  downloadSvgString,
+  type ClanExportActions,
+} from '../utils/clanExport';
+import {
+  buildTreeV2SvgString,
+  computeTreeV2Layout,
+  type TreeV2LayoutResult,
+} from '../utils/treeV2Layout';
 import { MindmapCanvas } from './MindmapCanvas';
+import { TreeV2Canvas } from './TreeV2Canvas';
 
 const MIN_TREE_ZOOM = 0.35;
 const MAX_TREE_ZOOM = 1.8;
@@ -53,6 +67,7 @@ export type TreeViewMode = 'diagram' | 'list' | 'mindmap' | 'timeline';
 
 interface TreeExplorerProps {
   dataset: ParsedClanDataset;
+  clanProfile?: ClanProfileSettings;
   elderMode: boolean;
   reducedMotion?: boolean;
   focusMode: 'all' | 'ancestors' | 'descendants';
@@ -65,12 +80,22 @@ interface TreeExplorerProps {
   onRequestFlyTo?: (uid: string) => void;
   onOpenProfile: (uid: string) => void;
   onChangeLineagePalette: (paletteId: LineagePaletteId) => void;
+  onRegisterExportHandlers?: (actions: ClanExportActions | null) => void;
+  onOpenQuickSearch?: () => void;
+  onOpenKinship?: (initialUnitUid?: string | null) => void;
+  onOpenPrintPoster?: () => void;
+  dynamicRootUid?: string | null;
+  onChangeDynamicRoot?: (uid: string | null) => void;
+  kinshipPathUids?: Set<string>;
+  onClearKinshipPath?: () => void;
+  onQuickAddChild?: (unit: ClanUnit) => void;
 }
 
 const PALETTE_ORDER: LineagePaletteId[] = ['amber-teal', 'crimson-blue', 'plum-forest'];
 
 export const TreeExplorer: React.FC<TreeExplorerProps> = ({
   dataset,
+  clanProfile,
   elderMode,
   reducedMotion = false,
   focusMode,
@@ -83,12 +108,25 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
   onRequestFlyTo,
   onOpenProfile,
   onChangeLineagePalette,
+  onRegisterExportHandlers,
+  onOpenQuickSearch,
+  onOpenKinship,
+  onOpenPrintPoster,
+  dynamicRootUid = null,
+  onChangeDynamicRoot,
+  kinshipPathUids,
+  onClearKinshipPath,
+  onQuickAddChild,
 }) => {
   const [viewMode, setViewMode] = useState<TreeViewMode>(elderMode ? 'list' : 'diagram');
+  const [treeVersion, setTreeVersion] = useState<'v2' | 'v1'>('v2');
   const [selectedBranchId, setSelectedBranchId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [compactMode, setCompactMode] = useState<boolean>(false);
   const [camera, setCamera] = useState<CameraState>({ x: 0, y: 24, zoom: 0.85 });
+  const [v2ResetSignal, setV2ResetSignal] = useState(0);
+  const [v2CenterSignal, setV2CenterSignal] = useState(0);
+  const latestV2LayoutRef = useRef<TreeV2LayoutResult | null>(null);
   const [isFlying, setIsFlying] = useState(false);
   const [pulsingUid, setPulsingUid] = useState<string | null>(null);
   const [collapsedUids, setCollapsedUids] = useState<Set<string>>(() => {
@@ -543,74 +581,72 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
 
   const stopDragging = () => setIsDragging(false);
 
-  const buildExportSvgString = () => {
-    const summaryLines = effectiveUnits.slice(0, 60).map((u, idx) => {
-      const label = u.isDaughterGroup
-        ? `${u.paperId} 3 Con gái: ${u.daughters.map((d) => d.name).join(', ')}`
-        : `${u.paperId ? `[${u.paperId}] ` : ''}${formatPersonDisplayName(u.husband.title, u.husband.name)}`;
-      const safe = label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const indent = (u.generation + 2) * 24;
-      const fill = u.isMartyr ? '#991B1B' : '#1C1917';
-      return `<text x="${24 + indent}" y="${84 + idx * 24}" font-family="sans-serif" font-size="13" fill="${fill}">${safe} (Đời ${u.generation})</text>`;
+  const handleExportSvg = useCallback(() => {
+    if (viewMode === 'diagram' && treeVersion === 'v2') {
+      const layout =
+        latestV2LayoutRef.current ||
+        computeTreeV2Layout(dynamicRootUid ? dataset.units : effectiveUnits, {
+          collapsedUids,
+          autoExpandedUids: autoExpandedForSearch,
+          rootUnitUid: dynamicRootUid,
+          config: { compactMode },
+        });
+      const out = buildTreeV2SvgString(layout, { clanProfile });
+      downloadSvgString(out.svg, 'so-do-cay-v2', clanProfile);
+      return;
+    }
+    downloadClanExportSvg(effectiveUnits, clanProfile);
+  }, [
+    viewMode,
+    treeVersion,
+    dynamicRootUid,
+    dataset.units,
+    effectiveUnits,
+    collapsedUids,
+    autoExpandedForSearch,
+    compactMode,
+    clanProfile,
+  ]);
+
+  const handleExportPng = useCallback(() => {
+    if (viewMode === 'diagram' && treeVersion === 'v2') {
+      const layout =
+        latestV2LayoutRef.current ||
+        computeTreeV2Layout(dynamicRootUid ? dataset.units : effectiveUnits, {
+          collapsedUids,
+          autoExpandedUids: autoExpandedForSearch,
+          rootUnitUid: dynamicRootUid,
+          config: { compactMode },
+        });
+      const out = buildTreeV2SvgString(layout, { clanProfile });
+      downloadPngFromSvgString(out.width, out.height, out.svg, 'so-do-cay-v2', clanProfile);
+      return;
+    }
+    downloadClanExportPng(effectiveUnits, clanProfile);
+  }, [
+    viewMode,
+    treeVersion,
+    dynamicRootUid,
+    dataset.units,
+    effectiveUnits,
+    collapsedUids,
+    autoExpandedForSearch,
+    compactMode,
+    clanProfile,
+  ]);
+
+  useEffect(() => {
+    if (!onRegisterExportHandlers) return;
+    onRegisterExportHandlers({
+      exportPng: handleExportPng,
+      exportSvg: handleExportSvg,
+      exportPdf: () => {
+        if (onOpenPrintPoster) onOpenPrintPoster();
+        else window.print();
+      },
     });
-    const height = Math.max(420, 120 + summaryLines.length * 24);
-    return {
-      width: 960,
-      height,
-      svg: `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="${height}" viewBox="0 0 960 ${height}">
-  <rect width="100%" height="100%" fill="#FBF9F5"/>
-  <rect x="12" y="12" width="936" height="${height - 24}" fill="none" stroke="#D6D3D1" stroke-width="1.5"/>
-  <text x="24" y="44" font-family="serif" font-size="22" font-weight="bold" fill="#991B1B">GIA PHẢ DÒNG HỌ ĐỖ TỰ HUY (${effectiveUnits.length} cụm hồ sơ)</text>
-  ${summaryLines.join('\n  ')}
-</svg>`,
-    };
-  };
-
-  const handleExportSvg = () => {
-    const { svg } = buildExportSvgString();
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'pha-do-ho-do-tu-huy.svg';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleExportPng = () => {
-    const { width, height, svg } = buildExportSvgString();
-    const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = width * 2;
-      canvas.height = height * 2;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.scale(2, 2);
-        ctx.fillStyle = '#FBF9F5';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0);
-        canvas.toBlob((pngBlob) => {
-          if (pngBlob) {
-            const pngUrl = URL.createObjectURL(pngBlob);
-            const a = document.createElement('a');
-            a.href = pngUrl;
-            a.download = 'pha-do-ho-do-tu-huy.png';
-            a.click();
-            URL.revokeObjectURL(pngUrl);
-          }
-          URL.revokeObjectURL(url);
-        }, 'image/png');
-      } else {
-        URL.revokeObjectURL(url);
-      }
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
-  };
+    return () => onRegisterExportHandlers(null);
+  }, [onRegisterExportHandlers, handleExportPng, handleExportSvg, onOpenPrintPoster]);
 
   const focusUnit = focusUnitUid
     ? dataset.units.find((u) => u.uid === focusUnitUid)
@@ -638,13 +674,16 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-3xl space-y-2">
             <div className="text-xs uppercase tracking-widest text-stone-500 dark:text-stone-400 font-medium">
-              Tư liệu phả hệ phiên bản {dataset.version} · Dữ liệu gốc đã bóc tách
+              Tư liệu phả hệ phiên bản {dataset.version}
+              {clanProfile?.originRegion ? ` · ${clanProfile.originRegion}` : ' · Dữ liệu gốc đã bóc tách'}
             </div>
             <h1 className="font-serif-display text-3xl sm:text-4xl font-semibold text-stone-950 dark:text-stone-50 tracking-tight text-balance">
-              Gia Phả Dòng Họ Đỗ Tự Huy
+              Gia Phả {clanProfile?.displayName || 'Dòng Họ Đỗ Tự Huy'}
             </h1>
             <p className="text-sm sm:text-base text-stone-700 dark:text-stone-300 leading-relaxed max-w-2xl">
-              Lưu giữ truyền thống từ Khởi Tổ Tự Huy Uyển (Đời -2) và Cao Cao Tổ Đỗ Quý Công – Tự Huy Giám (Đời -1) qua 8 nhánh hậu duệ trên 6 tờ phả đồ gốc.
+              {clanProfile?.foundingAncestor
+                ? `Lưu giữ truyền thống từ ${clanProfile.foundingAncestor}${clanProfile.branchLabel ? ` (${clanProfile.branchLabel})` : ''}.`
+                : 'Lưu giữ truyền thống từ Khởi Tổ Tự Huy Uyển (Đời -2) và Cao Cao Tổ Đỗ Quý Công – Tự Huy Giám (Đời -1) qua 8 nhánh hậu duệ trên 6 tờ phả đồ gốc.'}
             </p>
           </div>
 
@@ -747,26 +786,28 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
                 role="tab"
                 aria-selected={viewMode === 'diagram'}
                 onClick={() => setViewMode('diagram')}
+                title="Sơ đồ cây tương tác"
                 className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
                   viewMode === 'diagram'
                     ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
-                Sơ đồ cây tương tác
+                Sơ đồ cây
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
+                title="Danh sách phả hệ dễ đọc"
                 className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
                   viewMode === 'list'
                     ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
-                Danh sách phả hệ (Dễ đọc)
+                Danh sách phả hệ
               </button>
               <button
                 type="button"
@@ -786,13 +827,14 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
                 role="tab"
                 aria-selected={viewMode === 'timeline'}
                 onClick={() => setViewMode('timeline')}
+                title="Xem theo đời và thế hệ"
                 className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
                   viewMode === 'timeline'
                     ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
-                Theo Đời &amp; Thế hệ
+                Theo thế hệ
               </button>
             </div>
 
@@ -815,7 +857,7 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
 
           {/* Search & Branch Filter */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 sm:flex-initial min-w-[220px]">
+            <div className="relative flex-1 sm:flex-initial min-w-[200px]">
               <Search
                 className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
@@ -828,7 +870,8 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên, tự huy, mã số (không dấu ok)..."
+                title="Hỗ trợ tìm tiếng Việt có dấu hoặc không dấu"
+                placeholder="Tìm tên, tự huy, mã số..."
                 className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-stone-300 dark:border-stone-700 bg-[#FBF9F5] dark:bg-stone-900 text-stone-900 dark:text-stone-100 min-h-[40px] focus-visible:outline-2 focus-visible:outline-[#991B1B]"
               />
             </div>
@@ -855,178 +898,47 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
                 }}
                 className="text-sm rounded-md border border-stone-300 dark:border-stone-700 bg-[#FBF9F5] dark:bg-stone-900 text-stone-900 dark:text-stone-100 px-3 py-2 min-h-[40px]"
               >
-                <option value="all">Toàn dòng họ (8 nhánh)</option>
+                <option value="all">Toàn dòng họ</option>
                 {dataset.branches.map((b: BranchSummary) => (
                   <option key={b.branchId} value={b.branchId}>
-                    {b.branchName} ({b.unitCount} cụm)
+                    {b.branchName} · {b.unitCount} cụm
                   </option>
                 ))}
               </select>
             </div>
-          </div>
-        </div>
-
-        {/* Diagram Tools + 2-Way Color Swatches Row */}
-        <div className="pt-3 border-t border-stone-200/80 dark:border-stone-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={expandAll}
-              className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 min-h-[34px] whitespace-nowrap"
-            >
-              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Mở rộng tất cả</span>
-            </button>
-            <button
-              type="button"
-              onClick={collapseToBranches}
-              className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 min-h-[34px] whitespace-nowrap"
-            >
-              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Thu gọn về 8 nhánh</span>
-            </button>
-            {viewMode === 'diagram' && (
-              <button
-                type="button"
-                onClick={() => setCompactMode((v) => !v)}
-                aria-pressed={compactMode}
-                className={`px-2.5 py-1.5 rounded-md border min-h-[34px] whitespace-nowrap ${
-                  compactMode
-                    ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-950'
-                    : 'border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
-                }`}
-              >
-                {compactMode ? 'Đang rút gọn chi tiết' : 'Rút gọn chi tiết'}
-              </button>
-            )}
-
-            {/* 3 Quick Dual-Color Swatch Buttons for 2-Way Lineage Highlighting */}
-            <div
-              role="group"
-              aria-label="Chọn cặp màu tô sáng truy xuất 2 chiều"
-              className="inline-flex items-center gap-1.5 pl-2 border-l border-stone-200 dark:border-stone-800"
-            >
-              <span className="text-stone-600 dark:text-stone-400 whitespace-nowrap">
-                Màu 2 chiều:
-              </span>
-              {PALETTE_ORDER.map((id) => {
-                const p = LINEAGE_PALETTES[id];
-                const isActive = lineagePalette === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => onChangeLineagePalette(id)}
-                    aria-pressed={isActive}
-                    aria-label={`Cặp màu ${p.label}`}
-                    title={p.label}
-                    data-testid={`palette-swatch-${id}`}
-                    className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border min-h-[34px] transition-colors ${
-                      isActive
-                        ? 'border-stone-900 dark:border-stone-100 bg-stone-100 dark:bg-stone-800 ring-1 ring-stone-900/20 dark:ring-stone-100/30'
-                        : 'border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800/60'
-                    }`}
-                  >
-                    <span
-                      className="w-3 h-3 rounded-full border border-black/15 shrink-0"
-                      style={{ backgroundColor: p.ancestorSwatch }}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="w-3 h-3 rounded-full border border-black/15 shrink-0"
-                      style={{ backgroundColor: p.descendantSwatch }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
-              <span className="hidden md:inline text-stone-500 dark:text-stone-400 pl-1 whitespace-nowrap">
-                (<span className={palette.ancestorBadgeClass}>{palette.ancestorLabel}</span>
-                {' / '}
-                <span className={palette.descendantBadgeClass}>{palette.descendantLabel}</span>)
-              </span>
-            </div>
 
             {searchQuery.trim() && (
-              <span className="text-stone-600 dark:text-stone-400 tabular-nums px-2">
-                Tìm thấy <strong>{matchedUids.size}</strong> kết quả khớp
+              <span className="text-xs text-stone-600 dark:text-stone-400 tabular-nums">
+                {matchedUids.size} kết quả
               </span>
             )}
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {viewMode === 'diagram' && !elderMode && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => centerTreeViewport()}
-                  className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 min-h-[34px]"
-                >
-                  <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Căn giữa gốc tổ</span>
-                </button>
-                <div className="inline-flex items-center border border-stone-300 dark:border-stone-700 rounded-md overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => zoomTreeAroundCenter(-0.1)}
-                    aria-label="Thu nhỏ sơ đồ"
-                    className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
-                  >
-                    <ZoomOut className="w-3.5 h-3.5" />
-                  </button>
-                  <span
-                    data-testid="tree-zoom-label"
-                    className="px-2 font-mono-tabular text-xs border-x border-stone-300 dark:border-stone-700"
-                  >
-                    {Math.round(camera.zoom * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => zoomTreeAroundCenter(0.1)}
-                    aria-label="Phóng to sơ đồ"
-                    className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
-                  >
-                    <ZoomIn className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetTreeZoomAndCenter}
-                    aria-label="Đặt lại tỷ lệ 85%"
-                    className="p-1.5 border-l border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </>
+            {onOpenQuickSearch && (
+              <button
+                type="button"
+                data-testid="open-quick-search-btn"
+                onClick={onOpenQuickSearch}
+                title="Tìm nhanh toàn hệ thống (Ctrl/Cmd + K)"
+                aria-label="Tìm nhanh toàn hệ thống"
+                className="px-2.5 py-2 text-xs font-medium rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[40px] inline-flex items-center gap-1.5 text-stone-700 dark:text-stone-200 whitespace-nowrap shrink-0"
+              >
+                <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Ctrl+K</span>
+              </button>
             )}
-
-            <button
-              type="button"
-              data-testid="export-png-btn"
-              onClick={handleExportPng}
-              className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 min-h-[34px] whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Xuất PNG</span>
-            </button>
-            <button
-              type="button"
-              data-testid="export-svg-btn"
-              onClick={handleExportSvg}
-              className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 min-h-[34px] whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Xuất SVG</span>
-            </button>
-            <button
-              type="button"
-              data-testid="export-pdf-btn"
-              onClick={() => window.print()}
-              className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 min-h-[34px] whitespace-nowrap"
-            >
-              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Xuất PDF / In</span>
-            </button>
+            {onOpenKinship && (
+              <button
+                type="button"
+                data-testid="open-kinship-btn"
+                onClick={() => onOpenKinship(highlightedUnitUid)}
+                title="Tra cứu cách xưng hô giữa 2 thành viên"
+                aria-label="Tra cứu cách xưng hô"
+                className="px-2.5 py-2 text-xs font-medium rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[40px] inline-flex items-center gap-1.5 text-stone-700 dark:text-stone-200 whitespace-nowrap shrink-0"
+              >
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Xưng hô</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1038,12 +950,12 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
           >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="text-stone-700 dark:text-stone-300">
-                Đang truy xuất 2 chiều:{' '}
+                Đang truy xuất:{' '}
                 <strong className="text-stone-950 dark:text-stone-50">
                   {highlightedDisplayName}
                 </strong>{' '}
                 <span className="text-xs text-stone-500 dark:text-stone-400">
-                  ({highlightedUnit.generationLabel} · {highlightedUnit.branchName})
+                  · {highlightedUnit.generationLabel} · {highlightedUnit.branchName}
                 </span>
               </span>
               <span className={`inline-flex items-center gap-1.5 font-medium tabular-nums ${palette.ancestorBadgeClass}`}>
@@ -1072,7 +984,7 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
                   className="px-3 py-1.5 text-xs font-medium rounded-md border border-[#991B1B]/40 text-[#991B1B] dark:text-red-300 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-1.5 min-h-[34px] whitespace-nowrap shrink-0"
                 >
                   <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Bay tới người này</span>
+                  <span>Bay tới</span>
                 </button>
               )}
               <button
@@ -1094,8 +1006,73 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
             </div>
           </div>
         ) : (
-          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
-            Mẹo tra cứu: Bấm vào tên một thành viên bất kỳ để tô sáng 2 chiều (Tổ tiên phía trên &amp; Hậu duệ phía dưới) đồng bộ trên cả 4 chế độ xem; bấm nút <strong>Hồ sơ</strong> để mở thông tin chi tiết.
+          <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <span>
+              Bấm tên thành viên để tô sáng 2 chiều · Bấm <strong>Hồ sơ</strong> để xem chi tiết.
+            </span>
+            {(viewMode === 'list' || viewMode === 'timeline') && (
+              <div className="inline-flex items-center gap-1.5">
+                {viewMode === 'list' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={expandAll}
+                      title="Mở rộng tất cả các nhánh"
+                      aria-label="Mở rộng tất cả"
+                      className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[30px] min-w-[30px] flex items-center justify-center text-stone-700 dark:text-stone-200"
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={collapseToBranches}
+                      title="Thu gọn về 8 nhánh"
+                      aria-label="Thu gọn về 8 nhánh"
+                      className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[30px] min-w-[30px] flex items-center justify-center text-stone-700 dark:text-stone-200"
+                    >
+                      <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+                <div
+                  role="group"
+                  aria-label="Màu 2 chiều"
+                  className="inline-flex items-center gap-1"
+                >
+                  {PALETTE_ORDER.map((id) => {
+                    const p = LINEAGE_PALETTES[id];
+                    const isActive = lineagePalette === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onChangeLineagePalette(id)}
+                        aria-pressed={isActive}
+                        aria-label={`Màu 2 chiều: ${p.label}`}
+                        title={`Màu 2 chiều: ${p.label} — ${p.ancestorLabel} / ${p.descendantLabel}`}
+                        data-testid={`palette-swatch-${id}`}
+                        className={`inline-flex items-center gap-1 px-1.5 py-1 rounded-md border min-h-[30px] transition-colors ${
+                          isActive
+                            ? 'border-stone-900 dark:border-stone-100 bg-stone-100 dark:bg-stone-800'
+                            : 'border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                        }`}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                          style={{ backgroundColor: p.ancestorSwatch }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                          style={{ backgroundColor: p.descendantSwatch }}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -1106,70 +1083,277 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
           aria-label="Sơ đồ cây gia phả"
           className="border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-[#161412] rounded-lg overflow-hidden"
         >
-          {/* Legend strip */}
-          <div className="px-4 py-2.5 bg-[#F3EFE6]/70 dark:bg-[#1E1B18] border-b border-stone-200 dark:border-stone-800 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-600 dark:text-stone-400">
-            <span>Chú giải:</span>
-            <span>Bấm tên: Tô sáng 2 chiều</span>
-            <span aria-hidden="true">·</span>
-            <span>Nút Hồ sơ: Xem chi tiết</span>
-            <span aria-hidden="true">·</span>
-            <span>Khung viền đỏ sẫm: Liệt sĩ / Công trạng</span>
-            <span aria-hidden="true">·</span>
-            <span className="hidden sm:inline">
-              Cuộn chuột để thu phóng theo con trỏ · Kéo nền để duyệt sơ đồ
-            </span>
-          </div>
+          {/* Compact Toolbar + Legend strip */}
+          <div className="px-4 py-2.5 bg-[#F3EFE6]/70 dark:bg-[#1E1B18] border-b border-stone-200 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <div
+                role="group"
+                aria-label="Phiên bản sơ đồ cây"
+                className="inline-flex p-0.5 rounded-md bg-stone-200/70 dark:bg-stone-900 border border-stone-300/80 dark:border-stone-700"
+              >
+                <button
+                  type="button"
+                  data-testid="tree-version-v2-btn"
+                  aria-pressed={treeVersion === 'v2'}
+                  onClick={() => setTreeVersion('v2')}
+                  title="Sơ đồ cây V2: vợ chồng tách riêng nối ngang, vợ lẽ xếp dưới vợ cả"
+                  className={`px-2 py-1 text-[11px] font-semibold rounded-sm transition-colors whitespace-nowrap ${
+                    treeVersion === 'v2'
+                      ? 'bg-white dark:bg-stone-800 text-[#991B1B] dark:text-red-400 shadow-xs'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                  }`}
+                >
+                  Cây V2
+                </button>
+                <button
+                  type="button"
+                  data-testid="tree-version-v1-btn"
+                  aria-pressed={treeVersion === 'v1'}
+                  onClick={() => setTreeVersion('v1')}
+                  title="Sơ đồ cây V1 kiểu gọn cũ"
+                  className={`px-2 py-1 text-[11px] font-semibold rounded-sm transition-colors whitespace-nowrap ${
+                    treeVersion === 'v1'
+                      ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
+                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                  }`}
+                >
+                  V1
+                </button>
+              </div>
+              <span className="hidden md:inline">
+                {treeVersion === 'v2'
+                  ? 'Vợ cả cạnh chồng · Vợ lẽ xếp dưới · Bấm đúp mở hồ sơ'
+                  : 'Bấm tên: Tô sáng 2 chiều · Viền đỏ sẫm: Liệt sĩ'}
+              </span>
+              {kinshipPathUids && kinshipPathUids.size > 0 && onClearKinshipPath && (
+                <button
+                  type="button"
+                  onClick={onClearKinshipPath}
+                  className="text-amber-700 dark:text-amber-400 font-semibold underline hover:no-underline"
+                >
+                  Xóa đường xưng hô ({kinshipPathUids.size})
+                </button>
+              )}
+            </div>
 
-          <div
-            ref={viewportRef}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={stopDragging}
-            onMouseLeave={stopDragging}
-            data-testid="genealogy-tree-canvas"
-            title={elderMode ? undefined : 'Cuộn chuột để thu phóng theo vị trí con trỏ · Kéo nền để di chuyển'}
-            className={`relative ${
-              elderMode
-                ? 'p-6 sm:p-8 overflow-auto max-h-[720px]'
-                : 'h-[560px] sm:h-[620px] overflow-clip select-none'
-            } ${!elderMode && (isDragging ? 'cursor-grabbing' : 'cursor-grab')}`}
-          >
-            <div
-              ref={contentRef}
-              style={
-                elderMode
-                  ? undefined
-                  : {
-                      transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.zoom})`,
-                      transformOrigin: '0 0',
-                    }
-              }
-              className={
-                elderMode
-                  ? 'w-fit mx-auto'
-                  : `absolute top-0 left-0 w-max p-4 will-change-transform ${
-                      isFlying && !isDragging ? 'transition-transform duration-500 ease-out' : ''
-                    }`
-              }
-            >
-              {treeRoots.map((root) => (
-                <DiagramBranchNode
-                  key={root.unit.uid}
-                  node={root}
-                  collapsedUids={collapsedUids}
-                  autoExpandedUids={autoExpandedForSearch}
-                  matchedUids={matchedUids}
-                  pulsingUid={pulsingUid}
-                  lineageSets={lineageSets}
-                  palette={palette}
-                  compactMode={compactMode}
-                  onToggleCollapse={toggleCollapse}
-                  onHighlightUnit={onHighlightUnit}
-                  onOpenProfile={onOpenProfile}
-                />
-              ))}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={expandAll}
+                title="Mở rộng tất cả các nhánh"
+                aria-label="Mở rộng tất cả"
+                className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center text-stone-700 dark:text-stone-200"
+              >
+                <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={collapseToBranches}
+                title="Thu gọn về 8 nhánh"
+                aria-label="Thu gọn về 8 nhánh"
+                className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center text-stone-700 dark:text-stone-200"
+              >
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCompactMode((v) => !v)}
+                aria-pressed={compactMode}
+                title={compactMode ? 'Hiện đầy đủ chi tiết thẻ' : 'Rút gọn chi tiết thẻ'}
+                aria-label={compactMode ? 'Hiện đầy đủ chi tiết thẻ' : 'Rút gọn chi tiết thẻ'}
+                className={`p-1.5 rounded-md border min-h-[34px] min-w-[34px] flex items-center justify-center transition-colors ${
+                  compactMode
+                    ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-950'
+                    : 'border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200'
+                }`}
+              >
+                <FoldVertical className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+
+              <div
+                role="group"
+                aria-label="Màu 2 chiều"
+                className="inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-stone-300/80 dark:border-stone-700"
+              >
+                {PALETTE_ORDER.map((id) => {
+                  const p = LINEAGE_PALETTES[id];
+                  const isActive = lineagePalette === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onChangeLineagePalette(id)}
+                      aria-pressed={isActive}
+                      aria-label={`Màu 2 chiều: ${p.label}`}
+                      title={`Màu 2 chiều: ${p.label} — ${p.ancestorLabel} / ${p.descendantLabel}`}
+                      data-testid={`palette-swatch-${id}`}
+                      className={`inline-flex items-center gap-1 px-1.5 py-1.5 rounded-md border min-h-[34px] transition-colors ${
+                        isActive
+                          ? 'border-stone-900 dark:border-stone-100 bg-white dark:bg-stone-800 ring-1 ring-stone-900/20 dark:ring-stone-100/30'
+                          : 'border-stone-300 dark:border-stone-700 bg-white/70 dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                        style={{ backgroundColor: p.ancestorSwatch }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                        style={{ backgroundColor: p.descendantSwatch }}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!elderMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (treeVersion === 'v2') setV2CenterSignal((n) => n + 1);
+                      else centerTreeViewport();
+                    }}
+                    title="Căn giữa gốc tổ"
+                    aria-label="Căn giữa gốc tổ"
+                    className="p-1.5 ml-0.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center min-h-[34px] min-w-[34px] text-stone-700 dark:text-stone-200"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <div className="inline-flex items-center border border-stone-300 dark:border-stone-700 rounded-md overflow-hidden bg-white dark:bg-stone-900">
+                    <button
+                      type="button"
+                      onClick={() => zoomTreeAroundCenter(-0.1)}
+                      aria-label="Thu nhỏ sơ đồ"
+                      title="Thu nhỏ"
+                      className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
+                    >
+                      <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
+                    <span
+                      data-testid="tree-zoom-label"
+                      className="px-2 font-mono-tabular text-xs border-x border-stone-300 dark:border-stone-700"
+                    >
+                      {Math.round(camera.zoom * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => zoomTreeAroundCenter(0.1)}
+                      aria-label="Phóng to sơ đồ"
+                      title="Phóng to"
+                      className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (treeVersion === 'v2') setV2ResetSignal((n) => n + 1);
+                        else resetTreeZoomAndCenter();
+                      }}
+                      aria-label="Đặt lại tỷ lệ 85%"
+                      title="Đặt lại tỷ lệ"
+                      className="p-1.5 border-l border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
+
+          {treeVersion === 'v2' ? (
+            <TreeV2Canvas
+              units={effectiveUnits}
+              allUnits={dataset.units}
+              collapsedUids={collapsedUids}
+              autoExpandedUids={autoExpandedForSearch}
+              matchedUids={matchedUids}
+              highlightedUnitUid={highlightedUnitUid}
+              kinshipPathUids={kinshipPathUids}
+              lineageSets={lineageSets}
+              palette={palette}
+              compactMode={compactMode}
+              elderMode={elderMode}
+              reducedMotion={reducedMotion}
+              dynamicRootUid={dynamicRootUid}
+              flyToRequest={flyToRequest}
+              camera={camera}
+              onChangeCamera={(next) => {
+                cameraRef.current = next;
+                setCamera(next);
+              }}
+              onToggleCollapse={toggleCollapse}
+              onHighlightUnit={onHighlightUnit}
+              onOpenProfile={onOpenProfile}
+              onSetDynamicRoot={(uid) => {
+                if (onChangeDynamicRoot) onChangeDynamicRoot(uid);
+              }}
+              onOpenKinshipWith={(uid) => {
+                if (onOpenKinship) onOpenKinship(uid);
+              }}
+              onQuickAddChild={onQuickAddChild}
+              onLayoutReady={(l) => {
+                latestV2LayoutRef.current = l;
+              }}
+              resetSignal={v2ResetSignal}
+              centerSignal={v2CenterSignal}
+            />
+          ) : (
+            <div
+              ref={viewportRef}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={stopDragging}
+              onMouseLeave={stopDragging}
+              data-testid="genealogy-tree-canvas"
+              title={elderMode ? undefined : 'Cuộn chuột để thu phóng theo vị trí con trỏ · Kéo nền để di chuyển'}
+              className={`relative ${
+                elderMode
+                  ? 'p-6 sm:p-8 overflow-auto max-h-[720px]'
+                  : 'h-[560px] sm:h-[620px] overflow-clip select-none'
+              } ${!elderMode && (isDragging ? 'cursor-grabbing' : 'cursor-grab')}`}
+            >
+              <div
+                ref={contentRef}
+                style={
+                  elderMode
+                    ? undefined
+                    : {
+                        transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.zoom})`,
+                        transformOrigin: '0 0',
+                      }
+                }
+                className={
+                  elderMode
+                    ? 'w-fit mx-auto'
+                    : `absolute top-0 left-0 w-max p-4 will-change-transform ${
+                        isFlying && !isDragging ? 'transition-transform duration-500 ease-out' : ''
+                      }`
+                }
+              >
+                {treeRoots.map((root) => (
+                  <DiagramBranchNode
+                    key={root.unit.uid}
+                    node={root}
+                    collapsedUids={collapsedUids}
+                    autoExpandedUids={autoExpandedForSearch}
+                    matchedUids={matchedUids}
+                    pulsingUid={pulsingUid}
+                    lineageSets={lineageSets}
+                    palette={palette}
+                    compactMode={compactMode}
+                    onToggleCollapse={toggleCollapse}
+                    onHighlightUnit={onHighlightUnit}
+                    onOpenProfile={onOpenProfile}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -1204,13 +1388,16 @@ export const TreeExplorer: React.FC<TreeExplorerProps> = ({
           autoExpandedUids={autoExpandedForSearch}
           matchedUids={matchedUids}
           lineageSets={lineageSets}
+          lineagePalette={lineagePalette}
           palette={palette}
           elderMode={elderMode}
           reducedMotion={reducedMotion}
           flyToRequest={flyToRequest}
           isLevel2Expanded={isLevel2Expanded}
+          onExpandAll={expandAll}
           onExpandToLevel2={expandToGeneration2}
           onCollapseToBranches={collapseToBranches}
+          onChangeLineagePalette={onChangeLineagePalette}
           onToggleCollapse={toggleCollapse}
           onHighlightUnit={onHighlightUnit}
           onOpenProfile={onOpenProfile}

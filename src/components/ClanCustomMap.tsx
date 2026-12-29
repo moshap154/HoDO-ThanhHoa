@@ -71,8 +71,13 @@ import { removeVietnameseTones } from '../utils/genealogyParser';
 import type { KmlStagingCandidate } from '../utils/googleMyMapsKml';
 import { getPrivacyLabelVi, sanitizeSafeMediaUrl } from '../utils/profileDossier';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
+import { GoogleMapsInteractiveCanvas } from './GoogleMapsInteractiveCanvas';
 import { GoogleMyMapsPanel } from './GoogleMyMapsPanel';
 import { SmartLocationWizard } from './SmartLocationWizard';
+
+const LazyGoGoDukMapCanvas = React.lazy(() =>
+  import('./GoGoDukMapCanvas').then((mod) => ({ default: mod.GoGoDukMapCanvas }))
+);
 
 export interface ClanCustomMapProps {
   // Original props (backward compatibility)
@@ -89,6 +94,7 @@ export interface ClanCustomMapProps {
   isOffline?: boolean;
   focusedUnitUid?: string | null;
   pendingLocationsCount?: number;
+  clanFamilyName?: string;
   onSelectUnit: (uid: string) => void;
   onSaveMapLocation: (params: {
     locationItem: MapLocationItem;
@@ -171,6 +177,7 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
   isOffline = false,
   focusedUnitUid,
   pendingLocationsCount = 0,
+  clanFamilyName = 'Đỗ Tự Huy',
   onSelectUnit,
   onSaveMapLocation,
   onSubmitLocationProposal,
@@ -208,6 +215,7 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
   const isGuest = activeRole === 'guest';
 
   const [mapScale, setMapScale] = useState<'geo_vietnam' | 'local_cemetery'>('geo_vietnam');
+  const [mapEngine, setMapEngine] = useState<'gogoduk' | 'svg_vietnam' | 'google_maps'>('gogoduk');
   const [workspaceTab, setWorkspaceTab] = useState<'internal_map' | 'mymaps_kml'>('internal_map');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPreselectUnitUid, setWizardPreselectUnitUid] = useState<string | null>(null);
@@ -532,13 +540,13 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
       <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 bg-[#F3EFE6]/55 dark:bg-[#221E1A] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div>
           <div className="text-xs font-medium text-[#991B1B] dark:text-red-400">
-            Bản đồ Gia phả Địa lý 5 Lớp (Nội bộ là chính · Google My Maps bổ trợ)
+            Bản đồ Gia phả Địa lý 5 Lớp (GoGoDuk mặc định · SVG nội bộ &amp; Google Maps tùy chọn)
           </div>
           <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-stone-950 dark:text-stone-50 mt-0.5">
             Quê Quán · Nơi Sinh · Cư Trú · Di Cư · Mộ Phần &amp; Từ Đường
           </h2>
           <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
-            Hoạt động ngoại tuyến với bản đồ SVG nội bộ và sơ đồ nghĩa trang; tách biệt lớp dữ liệu, bảo vệ riêng tư thành viên sống và kiểm duyệt mọi thay đổi tọa độ.
+            Mặc định hiển thị bản đồ vector GoGoDuk tối ưu cho Việt Nam (kèm Hoàng Sa &amp; Trường Sa), tự động dự phòng sang SVG nội bộ khi ngoại tuyến; Google Maps &amp; My Maps là tùy chọn bổ trợ.
           </p>
         </div>
 
@@ -636,7 +644,7 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
       {workspaceTab === 'mymaps_kml' ? (
         <div className="p-4 sm:p-5">
           <GoogleMyMapsPanel
-            familyName="Đỗ Tự Huy"
+            familyName={clanFamilyName}
             pins={mapDataset.pins}
             routes={mapDataset.migrationRoutes}
             myMapConfigs={myMapConfigs}
@@ -845,47 +853,102 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
                       )}
                     </div>
 
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label="Thu nhỏ bản đồ"
-                        onClick={() =>
-                          setZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))
-                        }
-                        className="p-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800"
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <div
+                        role="group"
+                        aria-label="Nền bản đồ"
+                        className="inline-flex flex-wrap p-0.5 rounded border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-stone-900"
                       >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="px-2 font-mono-tabular text-[11px] text-stone-700 dark:text-stone-300">
-                        {Math.round(zoom * 100)}%
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Phóng to bản đồ"
-                        onClick={() =>
-                          setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
-                        }
-                        className="p-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Đặt lại góc nhìn bản đồ"
-                        onClick={() => {
-                          setZoom(1);
-                          setPan({ x: 0, y: 0 });
-                        }}
-                        className="px-2 py-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1"
-                      >
-                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                        <span>Đặt lại</span>
-                      </button>
+                        <button
+                          type="button"
+                          data-testid="map-engine-gogoduk"
+                          aria-pressed={mapEngine === 'gogoduk'}
+                          onClick={() => setMapEngine('gogoduk')}
+                          title="Bản đồ vector GoGoDuk mặc định"
+                          className={`px-2 py-1 text-[11px] font-medium rounded-xs transition-colors whitespace-nowrap ${
+                            mapEngine === 'gogoduk'
+                              ? 'bg-white dark:bg-stone-800 text-[#991B1B] dark:text-red-300 shadow-xs'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
+                          }`}
+                        >
+                          GoGoDuk
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="map-engine-svg"
+                          aria-pressed={mapEngine === 'svg_vietnam'}
+                          onClick={() => setMapEngine('svg_vietnam')}
+                          title="Bản đồ SVG nội bộ"
+                          className={`px-2 py-1 text-[11px] font-medium rounded-xs transition-colors whitespace-nowrap ${
+                            mapEngine === 'svg_vietnam'
+                              ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
+                          }`}
+                        >
+                          SVG nội bộ
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="map-engine-google"
+                          aria-pressed={mapEngine === 'google_maps'}
+                          onClick={() => setMapEngine('google_maps')}
+                          title="Tùy chọn nhúng Google Maps"
+                          className={`px-2 py-1 text-[11px] font-medium rounded-xs transition-colors whitespace-nowrap ${
+                            mapEngine === 'google_maps'
+                              ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100'
+                          }`}
+                        >
+                          Google Maps
+                        </button>
+                      </div>
+
+                      {mapEngine === 'svg_vietnam' && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="Thu nhỏ bản đồ"
+                            onClick={() =>
+                              setZoom((z) => Math.max(0.85, Number((z - 0.25).toFixed(2))))
+                            }
+                            className="p-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="px-2 font-mono-tabular text-[11px] text-stone-700 dark:text-stone-300">
+                            {Math.round(zoom * 100)}%
+                          </span>
+                          <button
+                            type="button"
+                            aria-label="Phóng to bản đồ"
+                            onClick={() =>
+                              setZoom((z) => Math.min(3.5, Number((z + 0.25).toFixed(2))))
+                            }
+                            className="p-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Đặt lại góc nhìn bản đồ"
+                            onClick={() => {
+                              setZoom(1);
+                              setPan({ x: 0, y: 0 });
+                            }}
+                            className="px-2 py-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1"
+                          >
+                            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                            <span>Đặt lại</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  {/* Interactive SVG Geographic Map of Vietnam + Hải ngoại Inset */}
-                  <div className="relative rounded-lg border border-stone-300 dark:border-stone-700 bg-[#EBF3F7] dark:bg-[#172129] overflow-hidden select-none">
+                  {/* Interactive Default Map: Google Maps (Demo Key) with seamless fallback to accurate Vietnam SVG */}
+                  {(() => {
+                    const svgVietnamMapNode = (
+                      <div className="relative rounded-lg border border-stone-300 dark:border-stone-700 bg-[#EBF3F7] dark:bg-[#172129] overflow-hidden select-none">
                     <svg
                       data-testid="clan-vietnam-svg-map"
                       viewBox={`0 0 ${MAP_SVG_WIDTH} ${MAP_SVG_HEIGHT}`}
@@ -1381,15 +1444,96 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
                         <span>▲ [Q] Quê quán</span>
                         <span>● [N] Nơi sinh</span>
                         <span>● [S/C] Cư trú / Công tác</span>
-                        <span>⇢ [D] Di cư lịch sử (không phải chỉ đường)</span>
-                        <span>◆ [M] Mộ phần (★ Liệt sĩ)</span>
+                        <span>⇢ [D] Di cư lịch sử</span>
+                        <span>◆ [M] Mộ phần · ★ Liệt sĩ</span>
                         <span>■ [T] Nhà thờ Tổ</span>
                       </div>
                       <span className="text-stone-500 dark:text-stone-400">
                         Không tự suy diễn địa danh chưa xác minh
                       </span>
                     </div>
-                  </div>
+                      </div>
+                    );
+
+                    if (mapEngine === 'svg_vietnam') {
+                      return svgVietnamMapNode;
+                    }
+
+                    const handleSelectEnginePin = (pin: ClanMapPin) => {
+                      setSelectedPinId(pin.id);
+                      setSelectedRouteId(null);
+                      handleLocationSelect(pin.id, pin.linkedUnitUid);
+                      handleMapInteraction({
+                        type: 'click',
+                        locationId: pin.id,
+                        memberId: pin.linkedUnitUid,
+                        coordinates:
+                          pin.lat && pin.lng ? { lat: pin.lat, lng: pin.lng } : undefined,
+                        timestamp: new Date().toISOString(),
+                      });
+                    };
+
+                    const handlePickEngineCoords = (lat: number, lng: number) => {
+                      const nearest = findNearestProvince(lat, lng);
+                      setPickedCoords({ lat, lng, provinceName: nearest.name });
+                      setPickOnMapMode(false);
+                      setWizardOpen(true);
+                      if (onMapInteraction) {
+                        handleMapInteraction({
+                          type: 'click',
+                          coordinates: { lat, lng },
+                          timestamp: new Date().toISOString(),
+                        });
+                      }
+                    };
+
+                    if (mapEngine === 'google_maps') {
+                      return (
+                        <GoogleMapsInteractiveCanvas
+                          pins={filteredPins}
+                          routes={filteredRoutes}
+                          selectedPin={selectedPin}
+                          selectedRoute={selectedRoute}
+                          isOffline={isOffline}
+                          pickOnMapMode={pickOnMapMode}
+                          reducedMotion={reducedMotion}
+                          onSelectPin={handleSelectEnginePin}
+                          onSelectRoute={(route) => setSelectedRouteId(route.id)}
+                          onPickCoordinates={handlePickEngineCoords}
+                          onSwitchToSvg={() => setMapEngine('svg_vietnam')}
+                          fallbackRender={svgVietnamMapNode}
+                        />
+                      );
+                    }
+
+                    return (
+                      <React.Suspense
+                        fallback={
+                          <div className="space-y-2">
+                            <div className="px-3 py-2 text-xs text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-md">
+                              Đang tải nền bản đồ vector GoGoDuk…
+                            </div>
+                            {svgVietnamMapNode}
+                          </div>
+                        }
+                      >
+                        <LazyGoGoDukMapCanvas
+                          pins={filteredPins}
+                          routes={filteredRoutes}
+                          selectedPin={selectedPin}
+                          selectedRoute={selectedRoute}
+                          isOffline={isOffline}
+                          pickOnMapMode={pickOnMapMode}
+                          reducedMotion={reducedMotion}
+                          onSelectPin={handleSelectEnginePin}
+                          onSelectRoute={(route) => setSelectedRouteId(route.id)}
+                          onPickCoordinates={handlePickEngineCoords}
+                          onSwitchToSvg={() => setMapEngine('svg_vietnam')}
+                          fallbackRender={svgVietnamMapNode}
+                        />
+                      </React.Suspense>
+                    );
+                  })()}
                 </div>
               ) : (
                 /* SCALE 2: Local Village & Clan Cemetery CSS Grid Map */
@@ -1861,7 +2005,7 @@ export const ClanCustomMap: React.FC<ClanCustomMapProps> = ({
                 <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1 text-xs">
                   <div className="p-3 rounded-md border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900/50 space-y-1">
                     <div className="font-semibold text-stone-900 dark:text-stone-100">
-                      Tổng hợp Lịch sử Di cư (Lớp 4)
+                      Lịch sử di cư
                     </div>
                     <div className="text-stone-600 dark:text-stone-400">
                       {migrationStats.totalSegments} chặng được ghi nhận chính thức · Điểm đến chính:{' '}

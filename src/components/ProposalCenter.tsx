@@ -617,7 +617,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       <div className="w-full max-w-xl bg-[#FBF9F5] dark:bg-[#181614] text-stone-900 dark:text-stone-100 rounded-lg border border-stone-200 dark:border-stone-800 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-[#FBF9F5] dark:bg-[#181614] border-b border-stone-200 dark:border-stone-800 px-6 py-4 flex items-center justify-between">
           <h2 id="proposal-modal-title" className="font-serif-display text-xl font-semibold">
-            Đề Xuất Bổ Sung / Chỉnh Sửa Gia Phả
+            Đề xuất chỉnh sửa gia phả
           </h2>
           <button
             type="button"

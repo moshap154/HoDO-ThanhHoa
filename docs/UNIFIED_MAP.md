@@ -318,3 +318,7 @@ The test suite includes:
 - Search functionality works across both systems
 - Access control is consistent across all components
 - Data conversion utilities ensure seamless data flow
+
+## Default Map Renderer (GoGoDuk) & Optional Engines
+
+`ClanCustomMap` now defaults to **`GoGoDukMapCanvas`** (`src/components/GoGoDukMapCanvas.tsx`, powered by `maplibre-gl` with GoGoDuk's live Vietnam vector tiles `map.gogoduk.com/styles/osm-bright/style.json`, including Hoàng Sa & Trường Sa). It gracefully falls back to the built-in offline Vietnam 5-layer SVG map when offline, WebGL is unavailable, or tiles fail to load. **`SVG nội bộ`** and **`Google Maps (Tùy chọn)`** (`GoogleMapsInteractiveCanvas`) remain selectable from the map toolbar. See `docs/GOGODUK_MAP_DEFAULT.md` and `docs/GOOGLE_MAPS_DEMO_KEY_SETUP.md`.

@@ -13,6 +13,7 @@ import type {
   SystemSettings,
   UiPreferences,
 } from '../types/genealogy';
+import { DEFAULT_CLAN_PROFILE } from '../utils/clanProfile';
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   theme: 'light',
@@ -27,7 +28,8 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
 };
 
 export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
-  clanDisplayName: 'Dòng Họ Đỗ Tự Huy',
+  clanDisplayName: DEFAULT_CLAN_PROFILE.displayName,
+  clanProfile: DEFAULT_CLAN_PROFILE,
   timezone: 'Asia/Ho_Chi_Minh',
   lunarCalendarMethod: 'vietnam_utc7',
   defaultPrivacyForLiving: 'private',

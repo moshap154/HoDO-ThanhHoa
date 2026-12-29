@@ -47,6 +47,7 @@ interface HeritageAndImportProps {
   focusedMapUnitUid?: string | null;
   pendingLocationsCount?: number;
   lastSyncedAt: string;
+  clanFamilyName?: string;
   onSelectUnit: (uid: string) => void;
   onSaveMapLocation: (params: {
     locationItem: MapLocationItem;
@@ -101,6 +102,7 @@ export const HeritageAndImport: React.FC<HeritageAndImportProps> = ({
   focusedMapUnitUid,
   pendingLocationsCount = 0,
   lastSyncedAt,
+  clanFamilyName,
   onSelectUnit,
   onSaveMapLocation,
   onSubmitLocationProposal,
@@ -363,6 +365,7 @@ export const HeritageAndImport: React.FC<HeritageAndImportProps> = ({
           isOffline={isOffline}
           focusedUnitUid={focusedMapUnitUid}
           pendingLocationsCount={pendingLocationsCount}
+          clanFamilyName={clanFamilyName || dataset.familyName}
           onSelectUnit={onSelectUnit}
           onSaveMapLocation={onSaveMapLocation}
           onSubmitLocationProposal={onSubmitLocationProposal}
@@ -442,7 +445,7 @@ export const HeritageAndImport: React.FC<HeritageAndImportProps> = ({
               className="px-3.5 py-2 text-xs font-medium rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-45 flex items-center gap-1.5 min-h-[38px]"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Xuất GEDCOM (.ged)</span>
+              <span>Xuất GEDCOM</span>
             </button>
             <button
               type="button"
@@ -506,7 +509,7 @@ export const HeritageAndImport: React.FC<HeritageAndImportProps> = ({
                   }}
                   className="px-3.5 py-2 rounded-md bg-[#991B1B] hover:bg-[#7F1D1D] text-white font-medium min-h-[38px]"
                 >
-                  Đưa vào hàng đợi Đề Xuất (Chờ duyệt)
+                  Gửi vào hàng đợi duyệt
                 </button>
               ) : (
                 <span className="text-amber-700 dark:text-amber-400">

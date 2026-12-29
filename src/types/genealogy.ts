@@ -265,6 +265,11 @@ export interface ClanUnit {
   fieldPrivacy?: FieldPrivacySettings;
   contactChannels?: ContactChannels;
   dataStatus: DataVerificationStatus;
+  /** Optional backward-compatible fields learned from Gia Pha OS */
+  motherSpouseUid?: string;
+  marriageStatus?: 'married' | 'divorced' | 'widowed';
+  marriageDate?: string;
+  relationshipType?: 'biological' | 'adopted' | 'step';
 }
 
 export interface PersonRecord {
@@ -628,8 +633,26 @@ export interface AnniversaryAutomationSettings {
   adapters: Record<NotificationChannelId, ChannelAdapterConfig>;
 }
 
+export interface ClanProfileSettings {
+  displayName: string;
+  shortName: string;
+  originRegion: string;
+  branchLabel: string;
+  foundingAncestor: string;
+  ancestralHallAddress: string;
+  anniversaryDateText: string;
+  tagline: string;
+  description: string;
+  originNote: string;
+  contactPerson: string;
+  contactEmail: string;
+  updatedAt?: string;
+  updatedByUid?: string;
+}
+
 export interface SystemSettings {
   clanDisplayName: string;
+  clanProfile?: ClanProfileSettings;
   timezone: string;
   lunarCalendarMethod: 'vietnam_utc7';
   defaultPrivacyForLiving: PrivacyLevel;

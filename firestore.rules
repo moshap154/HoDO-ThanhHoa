@@ -181,6 +181,31 @@ service cloud.firestore {
         && data.updatedByUid is string && data.updatedByUid.size() <= 128;
     }
 
+    function isValidClanProfileConfig(data) {
+      return data.keys().hasAll(['configId', 'displayName', 'shortName', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly([
+          'configId', 'displayName', 'shortName', 'originRegion', 'branchLabel',
+          'foundingAncestor', 'ancestralHallAddress', 'anniversaryDateText',
+          'tagline', 'description', 'originNote', 'contactPerson', 'contactEmail',
+          'updatedAt', 'updatedByUid'
+        ])
+        && isValidId(data.configId) && data.configId.size() <= 64
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 160
+        && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 80
+        && (!('originRegion' in data) || (data.originRegion is string && data.originRegion.size() <= 160))
+        && (!('branchLabel' in data) || (data.branchLabel is string && data.branchLabel.size() <= 160))
+        && (!('foundingAncestor' in data) || (data.foundingAncestor is string && data.foundingAncestor.size() <= 240))
+        && (!('ancestralHallAddress' in data) || (data.ancestralHallAddress is string && data.ancestralHallAddress.size() <= 300))
+        && (!('anniversaryDateText' in data) || (data.anniversaryDateText is string && data.anniversaryDateText.size() <= 120))
+        && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000))
+        && (!('originNote' in data) || (data.originNote is string && data.originNote.size() <= 600))
+        && (!('contactPerson' in data) || (data.contactPerson is string && data.contactPerson.size() <= 160))
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 160))
+        && isValidIsoTimestamp(data.updatedAt)
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128;
+    }
+
     function isValidProposal(data) {
       return data.keys().hasAll(['id', 'type', 'targetUnitUid', 'branchId', 'submittedBy', 'submittedUid', 'submittedAt', 'reason', 'status'])
         && data.keys().hasOnly(['id', 'type', 'targetUnitUid', 'targetDisplayName', 'branchId', 'isUrgent', 'submittedBy', 'submittedUid', 'submittedRole', 'submittedAt', 'reason', 'sourceEvidence', 'baseVersion', 'beforeSnapshot', 'afterSnapshot', 'status', 'reviewedBy', 'reviewedUid', 'reviewedAt', 'reviewNote'])
@@ -451,6 +476,14 @@ service cloud.firestore {
         allow get: if isValidId(clanId) && isValidId(configId);
         allow list: if false;
         allow create, update: if isValidId(clanId) && isValidId(configId) && isAdmin() && isValidDashboardConfig(incoming());
+        allow delete: if false;
+      }
+
+      // 5b. Public Clan Profile & Heritage Metadata Config (Editable by Admin in Cài đặt)
+      match /clanSettings/{configId} {
+        allow get: if isValidId(clanId) && isValidId(configId);
+        allow list: if false;
+        allow create, update: if isValidId(clanId) && isValidId(configId) && isAdmin() && isValidClanProfileConfig(incoming());
         allow delete: if false;
       }
 

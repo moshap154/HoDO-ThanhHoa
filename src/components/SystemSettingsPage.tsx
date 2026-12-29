@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   BellRing,
+  Building2,
   CheckCircle2,
   DatabaseZap,
   MessageSquare,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_SYSTEM_SETTINGS } from '../data/seedData';
 import type {
+  ClanProfileSettings,
   ClanUnit,
   ContactChannels,
   IncenseTribute,
@@ -27,6 +29,7 @@ import type {
   SystemSettings,
   UiPreferences,
 } from '../types/genealogy';
+import { DEFAULT_CLAN_PROFILE, resolveClanProfile } from '../utils/clanProfile';
 import {
   auditClanDataForAutomation,
   hasAnyReachableContact,
@@ -34,6 +37,7 @@ import {
   simulateAnniversaryDispatchBatch,
 } from '../utils/notificationWorkflow';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
+import { ClanProfileSettingsPanel } from './ClanProfileSettingsPanel';
 import { MemberWalletSettingsPanel } from './MemberWalletSettingsPanel';
 
 interface SystemSettingsPageProps {
@@ -44,6 +48,7 @@ interface SystemSettingsPageProps {
   wallet: MemberWallet;
   placedOfferings?: PlacedHallOffering[];
   tributes?: IncenseTribute[];
+  firestoreConnected?: boolean | null;
   onSaveSettings: (next: SystemSettings) => void;
   onResetSettings: () => void;
   onUpdatePrefs: (patch: Partial<UiPreferences>) => void;
@@ -66,11 +71,17 @@ interface SystemSettingsPageProps {
   onOpenAncestralHall: () => void;
 }
 
-type SettingsSectionTab = 'automation' | 'data_upgrade' | 'dispatch_preview' | 'general' | 'wallet';
+type SettingsSectionTab =
+  | 'clan_info'
+  | 'automation'
+  | 'data_upgrade'
+  | 'dispatch_preview'
+  | 'general'
+  | 'wallet';
 
 const CHANNEL_SHORT_LABEL: Record<NotificationChannelId, string> = {
   zalo: 'Zalo OA / ZNS',
-  social: 'Mạng xã hội (MXH)',
+  social: 'Mạng xã hội',
   sms: 'SMS',
   email: 'Email',
   web_push: 'Web Push',
@@ -84,6 +95,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
   wallet,
   placedOfferings = [],
   tributes = [],
+  firestoreConnected = null,
   onSaveSettings,
   onResetSettings,
   onUpdatePrefs,
@@ -99,12 +111,18 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
   const perms = ROLE_PERMISSIONS[prefs.activeRole];
   const canEditSystem = perms.canManageSystemSettings;
 
-  const [activeSubTab, setActiveSubTab] = useState<SettingsSectionTab>('automation');
-  const [draft, setDraft] = useState<SystemSettings>(settings);
+  const [activeSubTab, setActiveSubTab] = useState<SettingsSectionTab>('clan_info');
+  const [draft, setDraft] = useState<SystemSettings>(() => ({
+    ...settings,
+    clanProfile: resolveClanProfile(settings),
+  }));
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    setDraft(settings);
+    setDraft({
+      ...settings,
+      clanProfile: resolveClanProfile(settings),
+    });
   }, [settings]);
 
   // Data Upgrade filters & inline editors
@@ -338,28 +356,33 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
       >
         {[
           {
+            id: 'clan_info' as const,
+            label: '1. Thông tin dòng họ',
+            icon: Building2,
+          },
+          {
             id: 'automation' as const,
-            label: '1. Luồng báo giỗ & Kênh Zalo/MXH/SMS',
+            label: '2. Báo giỗ & Kênh gửi',
             icon: BellRing,
           },
           {
             id: 'data_upgrade' as const,
-            label: `2. Kiểm tra & Nâng cấp Data (${auditSummary.deceasedUnitsWithLivingDirectChildrenCount} cụ)`,
+            label: `3. Nâng cấp Data (${auditSummary.deceasedUnitsWithLivingDirectChildrenCount})`,
             icon: DatabaseZap,
           },
           {
             id: 'dispatch_preview' as const,
-            label: `3. Xem trước hàng đợi gửi (${dispatchLogs.length})`,
+            label: `4. Hàng đợi gửi (${dispatchLogs.length})`,
             icon: MessageSquare,
           },
           {
             id: 'general' as const,
-            label: '4. Cấu hình chung & Tiếp cận',
+            label: '5. Chung & Tiếp cận',
             icon: Settings2,
           },
           {
             id: 'wallet' as const,
-            label: '5. Ví thành viên & Công đức',
+            label: '6. Ví & Công đức',
             icon: Wallet,
           },
         ].map((tab) => {
@@ -385,6 +408,40 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
           );
         })}
       </div>
+
+      {/* SECTION 0: CLAN PROFILE SETTINGS */}
+      {activeSubTab === 'clan_info' && (
+        <ClanProfileSettingsPanel
+          profile={resolveClanProfile(draft)}
+          canEdit={canEditSystem}
+          firestoreConnected={firestoreConnected}
+          onChangeDraft={(nextProfile: ClanProfileSettings) =>
+            setDraft((prev) => ({
+              ...prev,
+              clanDisplayName: nextProfile.displayName,
+              clanProfile: nextProfile,
+            }))
+          }
+          onSaveProfile={(cleanProfile: ClanProfileSettings) => {
+            const nextSettings: SystemSettings = {
+              ...draft,
+              clanDisplayName: cleanProfile.displayName,
+              clanProfile: cleanProfile,
+            };
+            setDraft(nextSettings);
+            onSaveSettings(nextSettings);
+          }}
+          onResetProfile={() => {
+            const nextSettings: SystemSettings = {
+              ...draft,
+              clanDisplayName: DEFAULT_CLAN_PROFILE.displayName,
+              clanProfile: { ...DEFAULT_CLAN_PROFILE },
+            };
+            setDraft(nextSettings);
+            onSaveSettings(nextSettings);
+          }}
+        />
+      )}
 
       {/* SECTION 1: AUTOMATION RULE & CHANNELS */}
       {activeSubTab === 'automation' && (
@@ -416,7 +473,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <label htmlFor="cfg-lead-days" className="block font-medium mb-1">
-                    Báo trước ngày giỗ (ngày)
+                    Số ngày báo trước
                   </label>
                   <input
                     id="cfg-lead-days"
@@ -436,7 +493,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
 
                 <div>
                   <label htmlFor="cfg-send-hour" className="block font-medium mb-1">
-                    Giờ kích hoạt gửi (0–23h)
+                    Giờ kích hoạt gửi
                   </label>
                   <input
                     id="cfg-send-hour"
@@ -456,7 +513,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
 
                 <div>
                   <label htmlFor="cfg-second-reminder" className="block font-medium mb-1">
-                    Nhắc lại lần 2 trước (giờ)
+                    Nhắc lại lần 2 trước
                   </label>
                   <select
                     id="cfg-second-reminder"
@@ -469,14 +526,14 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                   >
                     <option value={0}>Không gửi nhắc lần 2</option>
                     <option value={6}>Trước 6 giờ</option>
-                    <option value={12}>Trước 12 giờ (Sáng hôm trước)</option>
+                    <option value={12}>Trước 12 giờ</option>
                     <option value={24}>Trước 24 giờ</option>
                   </select>
                 </div>
 
                 <div>
                   <label htmlFor="cfg-dedup-hours" className="block font-medium mb-1">
-                    Chống gửi trùng trong (giờ)
+                    Chống gửi trùng
                   </label>
                   <input
                     id="cfg-dedup-hours"
@@ -496,7 +553,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
 
                 <div>
                   <label htmlFor="cfg-quiet-start" className="block font-medium mb-1">
-                    Giờ yên lặng bắt đầu (tối)
+                    Giờ yên lặng bắt đầu
                   </label>
                   <input
                     id="cfg-quiet-start"
@@ -516,7 +573,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
 
                 <div>
                   <label htmlFor="cfg-quiet-end" className="block font-medium mb-1">
-                    Giờ yên lặng kết thúc (sáng)
+                    Giờ yên lặng kết thúc
                   </label>
                   <input
                     id="cfg-quiet-end"
@@ -1079,7 +1136,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                                       className="w-full px-2 py-1.5 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 min-h-[34px]"
                                     >
                                       <option value="zalo">Zalo OA</option>
-                                      <option value="social">MXH (Messenger/Telegram)</option>
+                                      <option value="social">Mạng xã hội</option>
                                       <option value="sms">SMS</option>
                                       <option value="email">Email</option>
                                     </select>
@@ -1094,7 +1151,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                                       onChange={(e) => setChildOptIn(e.target.checked)}
                                       className="w-4 h-4 accent-[#991B1B]"
                                     />
-                                    <span>Đồng ý nhận nhắc giỗ tự động (Opt-in)</span>
+                                    <span>Đồng ý nhận nhắc giỗ tự động</span>
                                   </label>
 
                                   <div className="flex items-center gap-2">
@@ -1142,7 +1199,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
           <div className="border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#1C1917] rounded-lg p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1">
               <h2 className="font-serif-display text-xl font-semibold text-stone-950 dark:text-stone-50">
-                Kiểm tra hàng đợi kích hoạt gửi tin (Chế độ Dry-Run)
+                Kiểm tra hàng đợi gửi thử
               </h2>
               <p className="text-xs text-stone-600 dark:text-stone-400">
                 Hệ thống quét chính xác con trực thuộc còn sống của các cụ đã khuất, áp dụng quy tắc{' '}
@@ -1301,7 +1358,17 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
                 type="text"
                 disabled={!canEditSystem}
                 value={draft.clanDisplayName}
-                onChange={(e) => setDraft({ ...draft, clanDisplayName: e.target.value })}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDraft((prev) => ({
+                    ...prev,
+                    clanDisplayName: val,
+                    clanProfile: {
+                      ...resolveClanProfile(prev),
+                      displayName: val,
+                    },
+                  }));
+                }}
                 className="w-full px-3 py-2 rounded-md border border-stone-300 dark:border-stone-700 bg-[#FBF9F5] dark:bg-stone-900 min-h-[40px]"
               />
             </div>
@@ -1364,7 +1431,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
             <div className="space-y-3">
               <label className="flex items-center justify-between gap-3 py-2 border-b border-stone-200/70 dark:border-stone-800/70 cursor-pointer">
                 <div>
-                  <div className="font-medium">Chế độ Dễ đọc (Ưu tiên người lớn tuổi)</div>
+                  <div className="font-medium">Chế độ dễ đọc</div>
                   <div className="text-xs text-stone-500 dark:text-stone-400">
                     Chữ lớn, nút bấm lớn, ưu tiên danh sách phả hệ thay cho kéo thả phức tạp.
                   </div>
@@ -1379,7 +1446,7 @@ export const SystemSettingsPage: React.FC<SystemSettingsPageProps> = ({
 
               <label className="flex items-center justify-between gap-3 py-2 border-b border-stone-200/70 dark:border-stone-800/70 cursor-pointer">
                 <div>
-                  <div className="font-medium">Độ tương phản cao (WCAG AA+)</div>
+                  <div className="font-medium">Độ tương phản cao</div>
                   <div className="text-xs text-stone-500 dark:text-stone-400">
                     Tăng độ đậm chữ và đường viền phân tách.
                   </div>

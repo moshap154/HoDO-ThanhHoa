@@ -37,6 +37,7 @@ import type {
   AuthSessionState,
   ClanEvent,
   ClanMyMapConfig,
+  ClanProfileSettings,
   ClanUnit,
   DashboardRoleConfig,
   DashboardWidgetConfigItem,
@@ -69,11 +70,13 @@ import {
   resolveDashboardScopeMode,
 } from '../utils/p0p1p2AndDashboard';
 import { ROLE_PERMISSIONS } from '../utils/rbacAndState';
+import { auditClanDataQuality } from '../utils/dataQualityAndIcs';
 
 interface DashboardPageProps {
   units: ClanUnit[];
   rawUnitsCount: number;
   familyName: string;
+  clanProfile?: ClanProfileSettings;
   proposals: Proposal[];
   events: ClanEvent[];
   tributes: IncenseTribute[];
@@ -171,6 +174,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   units,
   rawUnitsCount,
   familyName,
+  clanProfile,
   proposals,
   events,
   tributes,
@@ -529,6 +533,65 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
               ))}
             </div>
+
+            {(() => {
+              const dq = auditClanDataQuality(units);
+              if (dq.totalIssues === 0) return null;
+              return (
+                <div
+                  data-testid="data-quality-summary"
+                  className="pt-3 border-t border-stone-200/80 dark:border-stone-800 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                      <span>Cảnh báo chất lượng dữ liệu</span>
+                    </span>
+                    <span className="text-stone-500 dark:text-stone-400 tabular-nums">
+                      {dq.errorCount > 0 && (
+                        <span className="text-[#991B1B] dark:text-red-400 font-medium">
+                          {dq.errorCount} lỗi
+                        </span>
+                      )}
+                      {dq.errorCount > 0 && (dq.warningCount > 0 || dq.infoCount > 0) && ' · '}
+                      {dq.warningCount > 0 && (
+                        <span className="text-amber-700 dark:text-amber-400 font-medium">
+                          {dq.warningCount} nghi trùng/cảnh báo
+                        </span>
+                      )}
+                      {dq.warningCount > 0 && dq.infoCount > 0 && ' · '}
+                      {dq.infoCount > 0 && <span>{dq.infoCount} thiếu thông tin</span>}
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-stone-100 dark:divide-stone-800/80 max-h-[190px] overflow-y-auto rounded-md border border-stone-200 dark:border-stone-800 bg-[#FBF9F5] dark:bg-stone-900/60">
+                    {dq.issues.slice(0, 8).map((issue) => (
+                      <li key={issue.id} className="px-3 py-2 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-medium text-stone-900 dark:text-stone-100 truncate">
+                            {issue.title}
+                          </div>
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                            {issue.detail}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onSelectUnit(issue.unitUid)}
+                          className="shrink-0 text-[11px] font-medium text-[#991B1B] dark:text-red-400 hover:underline whitespace-nowrap"
+                        >
+                          Mở hồ sơ
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {dq.totalIssues > 8 && (
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                      Đang hiện 8 / {dq.totalIssues} mục cần bổ sung. Bấm “Mở hồ sơ” để cập nhật ngay.
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
         );
 
@@ -810,6 +873,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               reducedMotion={reducedMotion}
               isOffline={isOfflineEffective}
               pendingLocationsCount={pendingLocationsCount}
+              clanFamilyName={clanProfile?.shortName || familyName}
               onSelectUnit={onSelectUnit}
               onSaveMapLocation={onSaveMapLocation}
               onSubmitLocationProposal={onSubmitLocationProposal}
@@ -1035,7 +1099,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 className="px-3 py-1.5 text-xs font-medium rounded border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 inline-flex items-center gap-1.5 min-h-[34px]"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sao lưu dữ liệu (.json)</span>
+                <span>Sao lưu JSON</span>
               </button>
             </div>
 
@@ -1231,7 +1295,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <th className="py-2.5 px-3 font-semibold text-center">Public</th>
                     <th className="py-2.5 px-3 font-semibold text-center">Member</th>
                     <th className="py-2.5 px-3 font-semibold text-center">Admin</th>
-                    <th className="py-2.5 px-3 font-semibold text-center">Đơn giản (Lớn tuổi)</th>
+                    <th className="py-2.5 px-3 font-semibold text-center">Đơn giản</th>
                     <th className="py-2.5 px-3 font-semibold">Nhóm dữ liệu</th>
                   </tr>
                 </thead>
@@ -1323,7 +1387,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   [
                     { key: 'p0Roles' as const, label: 'P0 — Danh tính & Quan hệ cốt lõi' },
                     { key: 'p1Roles' as const, label: 'P1 — Thế hệ, Ngày giỗ & Nguồn' },
-                    { key: 'p2Roles' as const, label: 'P2 — Tiểu sử, Địa chỉ & PII (Chặn Public)' },
+                    { key: 'p2Roles' as const, label: 'P2 — Tiểu sử, Địa chỉ & PII' },
                   ] as const
                 ).map((tier) => (
                   <div key={tier.key} className="space-y-2">
@@ -1488,18 +1552,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="text-xs uppercase tracking-widest text-stone-500 dark:text-stone-400 font-medium flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>{familyName}</span>
+              <span>{clanProfile?.shortName || familyName}</span>
+              {clanProfile?.originRegion && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{clanProfile.originRegion}</span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span className="text-[#991B1B] dark:text-red-400 font-semibold">
                 {scopeMode === 'public'
-                  ? 'Chế độ Public (Thông tin công khai)'
+                  ? 'Chế độ Public'
                   : scopeMode === 'member'
-                  ? 'Chế độ Thành viên (Đã đăng nhập)'
-                  : `Chế độ Quản trị (${perms.label})`}
+                  ? 'Chế độ Thành viên'
+                  : `Quản trị · ${perms.label}`}
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                Giao diện: {densityMode === 'simple' ? 'Đơn giản (Người lớn tuổi)' : 'Chuyên nghiệp'}
+                Giao diện: {densityMode === 'simple' ? 'Đơn giản' : 'Chuyên nghiệp'}
               </span>
               {firestoreConnected !== null && (
                 <>
@@ -1520,15 +1590,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-stone-950 dark:text-stone-50">
               {language === 'en'
                 ? 'Genealogy Operations & Heritage Dashboard'
-                : 'Bảng Tổng Quan Gia Phả Dòng Họ Đỗ Tự Huy'}
+                : `Bảng Tổng Quan Gia Phả ${clanProfile?.displayName || 'Dòng Họ Đỗ Tự Huy'}`}
             </h1>
             <p className="text-sm text-stone-700 dark:text-stone-300 max-w-3xl">
               {scopeMode === 'public'
-                ? 'Tra cứu thông tin truyền thống, lịch sử chi phái, sự kiện công khai và vị trí Từ đường. Thông tin cá nhân nhạy cảm của người còn sống được ẩn theo chuẩn bảo mật.'
+                ? (clanProfile?.description ||
+                  'Tra cứu thông tin truyền thống, lịch sử chi phái, sự kiện công khai và vị trí Từ đường. Thông tin cá nhân nhạy cảm của người còn sống được ẩn theo chuẩn bảo mật.')
                 : scopeMode === 'member'
                 ? 'Theo dõi hồ sơ gia đình, lịch giỗ âm lịch sắp tới, nhật ký dâng hương, đề xuất cập nhật phả hệ và đồng bộ ngoại tuyến hai chiều.'
                 : 'Trung tâm điều hành dòng họ: giám sát chỉ số thực, xét duyệt đề xuất, đối soát quỹ minh bạch, nhật ký kiểm toán, xử lý xung đột đồng bộ và phân quyền P0/P1/P2.'}
             </p>
+            {(clanProfile?.ancestralHallAddress || clanProfile?.anniversaryDateText) && (
+              <div className="text-xs text-stone-600 dark:text-stone-400 flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+                {clanProfile?.branchLabel && (
+                  <span className="font-medium text-stone-800 dark:text-stone-200">
+                    {clanProfile.branchLabel}
+                  </span>
+                )}
+                {clanProfile?.ancestralHallAddress && (
+                  <span>Từ đường: {clanProfile.ancestralHallAddress}</span>
+                )}
+                {clanProfile?.anniversaryDateText && (
+                  <span>Giỗ Tổ: {clanProfile.anniversaryDateText}</span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1539,7 +1625,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 className="px-4 py-2 rounded-md bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap"
               >
                 <LogIn className="w-4 h-4" aria-hidden="true" />
-                <span>Đăng nhập Thành viên (Google)</span>
+                <span>Đăng nhập Google</span>
               </button>
             )}
             <button

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { User, Users, Crown, Calendar, MapPin, Mail, Phone, Info, Eye } from 'lucide-react';
 import type { ClanUnit, RoleId, PersonRecord } from '../../types/genealogy';
-import { getAncestors, getDescendants, getRelativesByGeneration } from '../../utils/genealogyParser';
-import { formatPersonDisplayName } from '../../utils/genealogyParser';
+import { getAncestors, getDescendants, formatPersonDisplayName } from '../../utils/genealogyParser';
 import { ROLE_PERMISSIONS } from '../../utils/rbacAndState';
 import { MemberFlashcard } from '../MemberFlashcard';
 
@@ -33,7 +32,7 @@ export function RelativesTab({
   const descendants = getDescendants([unit], unit.uid);
 
   // Filter living persons based on permissions
-  const canViewLiving = ROLE_PERMISSIONS[activeRole]?.canViewLivingPersons || false;
+  const canViewLiving = ROLE_PERMISSIONS[activeRole]?.canViewPrivateFields || false;
 
   // Find siblings (same parent and branch)
   const siblings = allUnits.filter(u =>
@@ -83,7 +82,7 @@ export function RelativesTab({
     orderInUnit: 1,
     title: unit.husband.title,
     name: unit.husband.name,
-    displayName: formatPersonDisplayName(unit),
+    displayName: formatPersonDisplayName(unit.husband.title, unit.husband.name),
     generation: unit.generation,
     generationLabel: unit.generationLabel,
     branchId: unit.branchId,
@@ -307,6 +306,7 @@ export function RelativesTab({
                               key={ancestor.uid}
                               unit={ancestor}
                               relation={ancestor.generation < unit.generation ? 'Tổ tiên' : 'Người lớn tuổi'}
+                              canViewLiving={canViewLiving}
                               onSelectUnit={onSelectUnit}
                               onShowFlashcard={(u) => setShowFlashcard({ unit: u, person: createPersonRecord(u) })}
                             />
@@ -329,6 +329,7 @@ export function RelativesTab({
                               key={sibling.uid}
                               unit={sibling}
                               relation="Anh chị em"
+                              canViewLiving={canViewLiving}
                               onSelectUnit={onSelectUnit}
                               onShowFlashcard={(u) => setShowFlashcard({ unit: u, person: createPersonRecord(u) })}
                             />
@@ -387,6 +388,7 @@ export function RelativesTab({
                             key={child.uid}
                             unit={child}
                             relation="Con"
+                            canViewLiving={canViewLiving}
                             onSelectUnit={onSelectUnit}
                             onShowFlashcard={(u) => setShowFlashcard({ unit: u, person: createPersonRecord(u) })}
                           />
@@ -420,6 +422,7 @@ export function RelativesTab({
                             key={inLaw.uid}
                             unit={inLaw}
                             relation="Họ hàng mới"
+                            canViewLiving={canViewLiving}
                             onSelectUnit={onSelectUnit}
                             onShowFlashcard={(u) => setShowFlashcard({ unit: u, person: createPersonRecord(u) })}
                           />
@@ -446,6 +449,7 @@ export function RelativesTab({
                             key={relative.uid}
                             unit={relative}
                             relation="Họ hàng cùng thế hệ"
+                            canViewLiving={canViewLiving}
                             onSelectUnit={onSelectUnit}
                             onShowFlashcard={(u) => setShowFlashcard({ unit: u, person: createPersonRecord(u) })}
                           />
@@ -475,6 +479,7 @@ export function RelativesTab({
                               key={descendant.uid}
                               unit={descendant}
                               relation="Hậu duệ"
+                              canViewLiving={canViewLiving}
                               onSelectUnit={onSelectUnit}
                             />
                           ))}
@@ -536,6 +541,7 @@ export function RelativesTab({
                           key={u.uid}
                           unit={u}
                           relation="Thành thế hệ"
+                          canViewLiving={canViewLiving}
                           onSelectUnit={onSelectUnit}
                         />
                       ))}
@@ -577,6 +583,7 @@ export function RelativesTab({
                           key={u.uid}
                           unit={u}
                           relation={`${branch?.branchName || branchId}`}
+                          canViewLiving={canViewLiving}
                           onSelectUnit={onSelectUnit}
                         />
                       ))}
@@ -595,16 +602,18 @@ export function RelativesTab({
       )}
     </div>
   );
+}
 
 
 interface RelativeCardProps {
   unit: ClanUnit;
   relation: string;
+  canViewLiving: boolean;
   onSelectUnit?: (unitUid: string) => void;
   onShowFlashcard?: (unit: ClanUnit) => void;
 }
 
-function RelativeCard({ unit, relation, onSelectUnit, onShowFlashcard }: RelativeCardProps) {
+function RelativeCard({ unit, relation, canViewLiving, onSelectUnit, onShowFlashcard }: RelativeCardProps) {
   const isLiving = unit.husband && !unit.husband.deceased;
   const generationLabel = unit.generation === 0 ? 'Khởi tổ' :
                           unit.generation === 1 ? 'Cao tổ' :
@@ -652,14 +661,14 @@ function RelativeCard({ unit, relation, onSelectUnit, onShowFlashcard }: Relativ
           )}
         </div>
       </div>
-    >
       <div className="flex items-start gap-3">
         {/* Avatar */}
         <div className="relative flex-shrink-0">
-          {(unit.husband?.contactChannels as any)?.photoUrl || (unit.husband as any).portraitUrl ? (
+          {(unit.contactChannels as any)?.photoUrl || unit.portraitUrl ? (
             <img
-              src={(unit.husband?.contactChannels as any)?.photoUrl || (unit.husband as any).portraitUrl}
+              src={(unit.contactChannels as any)?.photoUrl || unit.portraitUrl}
               alt={formatPersonDisplayName(unit.husband.title, unit.husband.name)}
+              referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-full object-cover ring-2 ring-stone-100 dark:ring-stone-700"
             />
           ) : (
@@ -710,7 +719,9 @@ function RelativeCard({ unit, relation, onSelectUnit, onShowFlashcard }: Relativ
           {/* Quick actions */}
           <div className="mt-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
             {unit.notes && unit.notes.length > 0 && (
-              <Info className="w-3 h-3 text-stone-400 flex-shrink-0" title="Có ghi chú" />
+              <span title="Có ghi chú" className="inline-flex">
+                <Info className="w-3 h-3 text-stone-400 flex-shrink-0" aria-hidden="true" />
+              </span>
             )}
           </div>
         </div>

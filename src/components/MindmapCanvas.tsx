@@ -5,6 +5,8 @@ import {
   Crosshair,
   GitFork,
   Layers,
+  Maximize2,
+  Minimize2,
   Orbit,
   RotateCcw,
   UserCheck,
@@ -17,9 +19,11 @@ import {
   computeHorizontalMindmap,
   computeRadialMindmap,
   getUnitLineageRole,
+  LINEAGE_PALETTES,
   RADIAL_BRANCH_COLORS,
   type LineageHighlightSets,
   type LineagePaletteConfig,
+  type LineagePaletteId,
 } from '../utils/mindmapLayout';
 import {
   clampCameraPan,
@@ -36,6 +40,8 @@ const MAX_MINDMAP_ZOOM = 1.8;
 
 export type MindmapLayoutMode = 'horizontal' | 'radial';
 
+const PALETTE_ORDER: LineagePaletteId[] = ['amber-teal', 'crimson-blue', 'plum-forest'];
+
 interface MindmapCanvasProps {
   units: ClanUnit[];
   roots: TreeNode[];
@@ -43,13 +49,16 @@ interface MindmapCanvasProps {
   autoExpandedUids: Set<string>;
   matchedUids: Set<string>;
   lineageSets: LineageHighlightSets;
+  lineagePalette: LineagePaletteId;
   palette: LineagePaletteConfig;
   elderMode: boolean;
   reducedMotion?: boolean;
   flyToRequest?: { uid: string; seq: number } | null;
   isLevel2Expanded: boolean;
+  onExpandAll: () => void;
   onExpandToLevel2: () => void;
   onCollapseToBranches: () => void;
+  onChangeLineagePalette: (paletteId: LineagePaletteId) => void;
   onToggleCollapse: (uid: string) => void;
   onHighlightUnit: (uid: string | null) => void;
   onOpenProfile: (uid: string) => void;
@@ -66,13 +75,16 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
   autoExpandedUids,
   matchedUids,
   lineageSets,
+  lineagePalette,
   palette,
   elderMode,
   reducedMotion = false,
   flyToRequest,
   isLevel2Expanded,
+  onExpandAll,
   onExpandToLevel2,
   onCollapseToBranches,
+  onChangeLineagePalette,
   onToggleCollapse,
   onHighlightUnit,
   onOpenProfile,
@@ -351,6 +363,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
                 setCamera(next);
               }}
               aria-pressed={layoutMode === 'horizontal'}
+              title="Bố trí mindmap ngang từ trái sang phải"
               className={`px-3 py-1.5 text-xs font-medium rounded-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[34px] transition-colors ${
                 layoutMode === 'horizontal'
                   ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
@@ -358,7 +371,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
               }`}
             >
               <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Mindmap ngang (Trái → Phải)</span>
+              <span>Mindmap ngang</span>
             </button>
             <button
               type="button"
@@ -369,6 +382,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
                 setCamera(next);
               }}
               aria-pressed={layoutMode === 'radial'}
+              title="Bố trí mindmap tỏa tròn quanh gốc tổ"
               className={`px-3 py-1.5 text-xs font-medium rounded-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[34px] transition-colors ${
                 layoutMode === 'radial'
                   ? 'bg-white dark:bg-stone-800 text-stone-950 dark:text-stone-50 shadow-xs'
@@ -376,7 +390,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
               }`}
             >
               <Orbit className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Mindmap tỏa tròn 360°</span>
+              <span>Tỏa tròn 360°</span>
             </button>
           </div>
 
@@ -398,6 +412,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
                 }
               }}
               aria-pressed={isLevel2Expanded}
+              title={isLevel2Expanded ? 'Thu gọn về 8 nhánh đời 1' : 'Mở sẵn tới đời 2'}
               className={`px-3 py-1.5 text-xs font-medium rounded-md border flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[34px] transition-colors ${
                 isLevel2Expanded
                   ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 border-stone-900 dark:border-stone-100'
@@ -405,19 +420,82 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
               }`}
             >
               <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{isLevel2Expanded ? 'Thu về 8 nhánh (Đời 1)' : 'Mở sẵn tới Đời 2'}</span>
+              <span>{isLevel2Expanded ? 'Thu về 8 nhánh' : 'Mở tới đời 2'}</span>
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {/* Compact icon + tooltip expand/collapse controls (spot 2) */}
+          <button
+            type="button"
+            data-testid="mindmap-expand-all-btn"
+            onClick={onExpandAll}
+            title="Mở rộng tất cả các nhánh"
+            aria-label="Mở rộng tất cả"
+            className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center text-stone-700 dark:text-stone-200"
+          >
+            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            data-testid="mindmap-collapse-branches-btn"
+            onClick={onCollapseToBranches}
+            title="Thu gọn về 8 nhánh"
+            aria-label="Thu gọn về 8 nhánh"
+            className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center text-stone-700 dark:text-stone-200"
+          >
+            <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
+          {/* Compact 2-way lineage color palette dots with tooltips */}
+          <div
+            role="group"
+            aria-label="Màu 2 chiều"
+            data-testid="mindmap-palette-group"
+            className="inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-stone-300/80 dark:border-stone-700"
+          >
+            {PALETTE_ORDER.map((id) => {
+              const p = LINEAGE_PALETTES[id];
+              const isActive = lineagePalette === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onChangeLineagePalette(id)}
+                  aria-pressed={isActive}
+                  aria-label={`Màu 2 chiều: ${p.label}`}
+                  title={`Màu 2 chiều: ${p.label} — ${p.ancestorLabel} / ${p.descendantLabel}`}
+                  data-testid={`palette-swatch-${id}`}
+                  className={`inline-flex items-center gap-1 px-1.5 py-1.5 rounded-md border min-h-[34px] transition-colors ${
+                    isActive
+                      ? 'border-stone-900 dark:border-stone-100 bg-white dark:bg-stone-800 ring-1 ring-stone-900/20 dark:ring-stone-100/30'
+                      : 'border-stone-300 dark:border-stone-700 bg-white/70 dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                    style={{ backgroundColor: p.ancestorSwatch }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                    style={{ backgroundColor: p.descendantSwatch }}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
+          </div>
+
           <button
             type="button"
             onClick={() => centerViewport()}
-            className="px-2.5 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1 min-h-[34px] whitespace-nowrap shrink-0"
+            title={layoutMode === 'radial' ? 'Căn tâm vòng tròn' : 'Căn gốc tổ'}
+            aria-label={layoutMode === 'radial' ? 'Căn tâm vòng tròn' : 'Căn gốc tổ'}
+            className="p-1.5 ml-0.5 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center min-h-[34px] min-w-[34px] text-stone-700 dark:text-stone-200"
           >
             <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{layoutMode === 'radial' ? 'Căn tâm vòng tròn' : 'Căn gốc tổ'}</span>
           </button>
 
           <div className="inline-flex items-center border border-stone-300 dark:border-stone-700 rounded-md overflow-hidden bg-white dark:bg-stone-900">
@@ -425,6 +503,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
               type="button"
               onClick={() => zoomAroundCenter(-0.12)}
               aria-label="Thu nhỏ Mindmap"
+              title="Thu nhỏ"
               className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -439,6 +518,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
               type="button"
               onClick={() => zoomAroundCenter(0.12)}
               aria-label="Phóng to Mindmap"
+              title="Phóng to"
               className="p-1.5 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -451,6 +531,7 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
                 )
               }
               aria-label="Đặt lại tỷ lệ Mindmap"
+              title="Đặt lại tỷ lệ"
               className="p-1.5 border-l border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 min-h-[34px] min-w-[34px] flex items-center justify-center"
             >
               <RotateCcw className="w-3.5 h-3.5" />

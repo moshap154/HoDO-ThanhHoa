@@ -1952,19 +1952,27 @@ export interface ArchipelagoRenderData {
   }>;
 }
 
+export const HOANG_SA_BOUNDARY_COORDS: Array<[number, number]> = [
+  [17.25, 111.0],
+  [17.25, 113.05],
+  [15.6, 113.05],
+  [15.6, 111.0],
+];
+
+export const TRUONG_SA_BOUNDARY_COORDS: Array<[number, number]> = [
+  [11.78, 113.85],
+  [11.78, 115.4],
+  [10.25, 116.25],
+  [7.45, 114.95],
+  [7.45, 111.35],
+  [9.4, 111.35],
+];
+
 export const HOANG_SA_ARCHIPELAGO: ArchipelagoRenderData = {
   id: 'hoang_sa',
   title: 'Quần đảo Hoàng Sa',
   subtitle: '(TP. Đà Nẵng · Việt Nam)',
-  boundaryPath: geoCoordsToSvgPath(
-    [
-      [17.25, 111.00],
-      [17.25, 113.05],
-      [15.60, 113.05],
-      [15.60, 111.00],
-    ],
-    true
-  ),
+  boundaryPath: geoCoordsToSvgPath(HOANG_SA_BOUNDARY_COORDS, true),
   ...(() => {
     const lbl = projectVietnamLatLngToSvg(17.42, 112.02);
     return { labelX: lbl.x, labelY: lbl.y };
@@ -1990,17 +1998,7 @@ export const TRUONG_SA_ARCHIPELAGO: ArchipelagoRenderData = {
   id: 'truong_sa',
   title: 'Quần đảo Trường Sa',
   subtitle: '(Tỉnh Khánh Hòa · Việt Nam)',
-  boundaryPath: geoCoordsToSvgPath(
-    [
-      [11.78, 113.85],
-      [11.78, 115.40],
-      [10.25, 116.25],
-      [7.45, 114.95],
-      [7.45, 111.35],
-      [9.40, 111.35],
-    ],
-    true
-  ),
+  boundaryPath: geoCoordsToSvgPath(TRUONG_SA_BOUNDARY_COORDS, true),
   ...(() => {
     const lbl = projectVietnamLatLngToSvg(12.12, 113.75);
     return { labelX: lbl.x, labelY: lbl.y };

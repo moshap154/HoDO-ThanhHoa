@@ -247,9 +247,9 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
               }}
               className="text-xs font-medium bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 border border-stone-300 dark:border-stone-700 rounded-md px-2 py-1.5 min-h-[34px]"
             >
-              <option value="actual">Xem đúng quyền (Admin)</option>
-              <option value="public">Xem thử chế độ Public</option>
-              <option value="member">Xem thử chế độ Member</option>
+              <option value="actual">Xem đúng quyền</option>
+              <option value="public">Xem thử Public</option>
+              <option value="member">Xem thử Member</option>
             </select>
           )}
 

@@ -660,6 +660,7 @@ export interface SystemSettings {
   enableAuditLogExport: boolean;
   anniversaryAutomation: AnniversaryAutomationSettings;
   review: import('./review').ReviewSettings;
+  enableResponsiveTesting: boolean;
 }
 
 export interface NotificationDispatchLogItem {

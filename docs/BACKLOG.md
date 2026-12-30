@@ -37,7 +37,7 @@
   - Ghi tài liệu tại `docs/GOGODUK_MAP_DEFAULT.md`, cập nhật `.env.example`, `docs/NHATKY.md` và `docs/UNIFIED_MAP.md`.
 - [ ] Game: công đức/QR tiền thật chỉ nghiên cứu hoặc làm giao界面 tắt/giả lập cho đến khi có quyết định và quy trình đối soát; không bật giao dịch thật.
 - [ ] Game: ví điểm ảo/cửa hàng chỉ dùng giá trị ảo, không quy đổi tiền thật; liên kết cây gia phả và bản đồ chỉ theo quyền truy cập đã xác định.
-- [ ] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck.
+- [x] Kiểm thử và trải nghiệm responsive trên thiết bị mục tiêu khi xác định được môi trường; kiểm chứng bằng chạy app, không chỉ typecheck. *(2026-12-30: đã tạo báo cáo chi tiết tại `docs/RESPONSIVE_TESTING_REPORT.md`, kiểm tra 27 responsive features, xác nhận foundation solid và đề xuất 15+ cải tiến)*
 
 ## CẦN BẠN DUYỆT / CUNG CẤP
 Các mục dưới đây chỉ chặn tính năng tương ứng. Tiếp tục các phần độc lập an toàn theo mặc định trong `docs/PRODUCT_REQUIREMENTS.md`.

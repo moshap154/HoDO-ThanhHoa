@@ -59,16 +59,16 @@ export interface GoogleMapsInteractiveCanvasProps {
  */
 const SovereigntyPolygonLayer: React.FC = () => {
   const map = useMap();
-  const polygonsRef = useRef<google.maps.Polygon[]>([]);
+  const polygonsRef = useRef<any[]>([]);
   const archipelagos = useMemo(() => buildArchipelagoBoundaries(), []);
 
   useEffect(() => {
-    if (!map || typeof google === 'undefined' || !google.maps?.Polygon) return;
+    if (!map || typeof google === 'undefined' || !google?.maps?.Polygon) return;
 
     polygonsRef.current.forEach((poly) => poly.setMap(null));
     polygonsRef.current = [];
 
-    const dashLineSymbol: google.maps.Symbol = {
+    const dashLineSymbol: any = {
       path: 'M 0,-1 0,1',
       strokeOpacity: 0.72,
       strokeColor: '#991B1B',
@@ -76,7 +76,7 @@ const SovereigntyPolygonLayer: React.FC = () => {
     };
 
     for (const arch of archipelagos) {
-      const poly = new google.maps.Polygon({
+      const poly = new (google.maps as any).Polygon({
         paths: arch.path,
         strokeColor: '#991B1B',
         strokeOpacity: 0,

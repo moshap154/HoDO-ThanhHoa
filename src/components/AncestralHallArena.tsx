@@ -272,9 +272,12 @@ export const AncestralHallArena: React.FC<AncestralHallArenaProps> = ({
     // Check if the linked member is deceased for offering placement
     if (activePlacementSlot.linkedUnitUid) {
       const linkedUnit = allUnits?.find(unit => unit.uid === activePlacementSlot.linkedUnitUid);
-      const linkedPerson = linkedUnit ?
-        (persons || []).find(person => person.unitUid === linkedUnit.uid) :
-        null;
+      const linkedPerson = linkedUnit ? {
+        unitUid: linkedUnit.uid,
+        name: linkedUnit.profile.name,
+        displayName: linkedUnit.profile.displayName,
+        deceased: linkedUnit.profile.deceased
+      } : null;
 
       // Only allow offering placement for deceased persons
       if (linkedPerson && !linkedPerson.deceased) {

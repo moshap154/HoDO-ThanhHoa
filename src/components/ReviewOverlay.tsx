@@ -20,7 +20,7 @@ export const ReviewOverlay: React.FC<ReviewOverlayProps> = ({
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [note, setNote] = useState('');
-  const [priority, setPriority] = useState<ReviewPriority>('MEDIUM');
+  const [priority, setPriority] = useState<ReviewPriority>(() => 'MEDIUM' as ReviewPriority);
   const [isTakingScreenshot, setIsTakingScreenshot] = useState(false);
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +114,8 @@ export const ReviewOverlay: React.FC<ReviewOverlayProps> = ({
 
     try {
       const submission: Omit<ReviewSubmission, 'id' | 'submittedAt' | 'metadata'> = {
-        submittedBy: auth.user?.uid || '',
-        submittedByRole: auth.user?.role || 'guest',
+        submittedBy: authSession.user?.uid || '',
+        submittedByRole: authSession.user?.role || 'guest',
         pageUrl: window.location.href,
         position: {
           x: position.x,

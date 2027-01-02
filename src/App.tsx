@@ -18,6 +18,7 @@ import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { KinshipModal } from './components/KinshipModal';
 import { PrintPosterModal } from './components/PrintPosterModal';
+import { ResponsiveTester } from './components/ResponsiveTester';
 import {
   DEFAULT_MEMBER_WALLET,
   DEFAULT_SYSTEM_SETTINGS,
@@ -3297,6 +3298,9 @@ export function App() {
         onClose={() => setPrintPosterOpen(false)}
       />
       </div>
+    </div>
+
+      <ResponsiveTester />
     </div>
   );
 }

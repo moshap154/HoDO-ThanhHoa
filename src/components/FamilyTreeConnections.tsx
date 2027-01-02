@@ -109,7 +109,7 @@ export function FamilyTreeConnections({
         branchId,
         generation: parseInt(generation),
         branchName: branch?.branchName || branchId,
-        slots: slotGroup.sort((a, b) => a.position - b.position)
+        slots: slotGroup.sort((a, b) => (a.position?.x || 0) - (b.position?.x || 0))
       };
     }).sort((a, b) => a.generation - b.generation);
   }, [slots, allUnits]);
@@ -344,7 +344,7 @@ export function FamilyTreeConnections({
                               <MapPin className="w-4 h-4 text-purple-600" />
                             </div>
                             <span className="text-sm font-medium text-stone-900 dark:text-stone-100">
-                              Vị trí {slot.position}
+                              Vị trí {slot.position?.x || 0}, {slot.position?.y || 0}
                             </span>
                           </div>
                           {unit && (
@@ -389,7 +389,7 @@ export function FamilyTreeConnections({
                                 {unit.notes && unit.notes.length > 0 && (
                                   <div className="flex items-start gap-1">
                                     <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                                    <span>{unit.notes[0].content}</span>
+                                    <span>{typeof unit.notes[0] === 'string' ? unit.notes[0] : unit.notes[0]?.content || ''}</span>
                                   </div>
                                 )}
                                 {unit.husband.deceased && (
@@ -461,7 +461,7 @@ export function FamilyTreeConnections({
                             <MapPin className="w-4 h-4 text-purple-600" />
                             <div>
                               <div className="font-medium text-stone-950 dark:text-stone-100">
-                                Vị trí {slot.position}
+                                Vị trí {slot.position?.x || 0}, {slot.position?.y || 0}
                               </div>
                               {unit && (
                                 <div className="text-sm text-stone-600 dark:text-stone-400">

@@ -741,6 +741,8 @@ export interface HallPlacementSlot {
   coordinateCode: string;
   linkedUnitUid?: string;
   shortCode: string;
+  occupantUid?: string;
+  position?: { x: number; y: number };
 }
 
 export type OfferingPaymentMethod =
